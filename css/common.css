@@ -21,12 +21,14 @@
   --shadow:    0 6px 24px rgba(0,0,0,.35);
   --mono: "SFMono-Regular", ui-monospace, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --grad-1:    #16273a;
+  --header-bg: linear-gradient(180deg, rgba(27,42,58,.9), rgba(27,42,58,.55));
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  background: radial-gradient(1200px 600px at 50% -10%, #16273a 0%, var(--bg) 55%);
+  background: radial-gradient(1200px 600px at 50% -10%, var(--grad-1) 0%, var(--bg) 55%);
   color: var(--text);
   font-family: var(--sans);
   min-height: 100vh;
@@ -40,7 +42,7 @@ a:hover { text-decoration: underline; }
 .app-header {
   display: flex; align-items: center; gap: 14px;
   padding: 14px 20px;
-  background: linear-gradient(180deg, rgba(27,42,58,.9), rgba(27,42,58,.55));
+  background: var(--header-bg);
   border-bottom: 1px solid var(--line);
   position: sticky; top: 0; z-index: 20;
   backdrop-filter: blur(6px);
@@ -223,3 +225,117 @@ a:hover { text-decoration: underline; }
 @keyframes pop { 0%{transform:scale(.6);opacity:0} 100%{transform:scale(1);opacity:1} }
 .shake { animation: shake .3s ease; }
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+/* ============================================================
+   Themes — override the :root palette via [data-theme] on <html>.
+   Default (no attribute, or data-theme="midnight") = the base palette above.
+   ============================================================ */
+
+/* LinkedIn Light — signature LI blue on warm white */
+html[data-theme="li-light"] {
+  --bg:        #f4f2ee;
+  --bg-2:      #ebe8e2;
+  --panel:     #ffffff;
+  --panel-2:   #f3f6f8;
+  --line:      #d6d0c8;
+  --line-2:    #c3bcb1;
+  --text:      #1b1f23;
+  --muted:     #5c6670;
+  --accent:    #0a66c2;
+  --accent-2:  #0a66c2;
+  --good:      #057642;
+  --bad:       #b24020;
+  --warn:      #915907;
+  --sun:       #e7a33e;
+  --moon:      #5f7fbf;
+  --shadow:    0 6px 24px rgba(0,0,0,.12);
+  --grad-1:    #ffffff;
+  --header-bg: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.7));
+}
+html[data-theme="li-light"] .seg button.on,
+html[data-theme="li-light"] .btn.primary { color: #fff; }
+
+/* LinkedIn Dark — LI blue accents on near-black */
+html[data-theme="li-dark"] {
+  --bg:        #1b1f23;
+  --bg-2:      #22262b;
+  --panel:     #26292e;
+  --panel-2:   #2f333a;
+  --line:      #3a3f46;
+  --line-2:    #4a5058;
+  --text:      #e9e5df;
+  --muted:     #a7a29a;
+  --accent:    #70b5f9;
+  --accent-2:  #3a7bd5;
+  --good:      #4fc47f;
+  --bad:       #f5776a;
+  --warn:      #e7c36a;
+  --sun:       #e7a33e;
+  --moon:      #8fb4ff;
+  --shadow:    0 6px 24px rgba(0,0,0,.45);
+  --grad-1:    #23303c;
+  --header-bg: linear-gradient(180deg, rgba(38,41,46,.9), rgba(38,41,46,.55));
+}
+
+/* Slate — cool neutral grey with a teal accent */
+html[data-theme="slate"] {
+  --bg:        #0f1418;
+  --bg-2:      #151b21;
+  --panel:     #1a2229;
+  --panel-2:   #222c34;
+  --line:      #2b363f;
+  --line-2:    #3a4852;
+  --text:      #dfe7ec;
+  --muted:     #8b99a4;
+  --accent:    #2dd4bf;
+  --accent-2:  #14a89a;
+  --good:      #34d399;
+  --bad:       #fb7185;
+  --warn:      #fbbf24;
+  --sun:       #fbbf24;
+  --moon:      #7dd3fc;
+  --shadow:    0 6px 24px rgba(0,0,0,.4);
+  --grad-1:    #17232b;
+  --header-bg: linear-gradient(180deg, rgba(26,34,41,.9), rgba(26,34,41,.55));
+}
+html[data-theme="slate"] .seg button.on, html[data-theme="slate"] .btn.primary { color: #06231f; }
+
+/* Rosé Pine — warm low-contrast plum/rose */
+html[data-theme="rose-pine"] {
+  --bg:        #191724;
+  --bg-2:      #1f1d2e;
+  --panel:     #26233a;
+  --panel-2:   #2f2b45;
+  --line:      #363150;
+  --line-2:    #4a4363;
+  --text:      #e0def4;
+  --muted:     #908caa;
+  --accent:    #c4a7e7;
+  --accent-2:  #9d7cd8;
+  --good:      #9ccfd8;
+  --bad:       #eb6f92;
+  --warn:      #f6c177;
+  --sun:       #f6c177;
+  --moon:      #c4a7e7;
+  --shadow:    0 6px 24px rgba(0,0,0,.45);
+  --grad-1:    #232037;
+  --header-bg: linear-gradient(180deg, rgba(38,35,58,.9), rgba(38,35,58,.55));
+}
+html[data-theme="rose-pine"] .seg button.on, html[data-theme="rose-pine"] .btn.primary { color: #191724; }
+
+/* ---------- Theme picker (toolbar + hub) ---------- */
+.theme-picker { position: relative; display: inline-flex; }
+.theme-picker select {
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  color: var(--text); background: var(--panel);
+  border: 1px solid var(--line-2); border-radius: 10px;
+  padding: 8px 30px 8px 12px; cursor: pointer; transition: .12s ease;
+  appearance: none; -webkit-appearance: none;
+}
+.theme-picker::after {
+  content: '▾'; position: absolute; right: 11px; top: 50%; transform: translateY(-50%);
+  pointer-events: none; color: var(--muted); font-size: 12px;
+}
+.theme-picker select:hover { border-color: var(--accent); background: var(--panel-2); }
+.theme-picker select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hub-themebar { display: flex; justify-content: center; margin: 4px 16px 8px; }

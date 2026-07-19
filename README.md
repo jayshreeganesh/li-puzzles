@@ -2,6 +2,8 @@
 
 A collection of 8 brain-teasing puzzles and logic games, each with unique rules and mechanics.
 
+> 🎨 **5 colour themes** — a picker in every toolbar and on the hub: Midnight (default), LinkedIn Light, LinkedIn Dark, Slate, and Rosé Pine. Your choice is saved and applied across all games. See [docs/README.md#themes](./docs/README.md#themes).
+
 > 📖 **Detailed per-game documentation** lives in [docs/](./docs/README.md) — rules, controls, keyboard shortcuts, hints, difficulty scaling, and how each puzzle is generated.
 
 ## Games Overview

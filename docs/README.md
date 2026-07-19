@@ -43,6 +43,24 @@ results modal, sharing, accessibility).
   and focus restore; icon buttons are labelled; the status line is an `aria-live`
   region; boards expose `role="grid"`. Keyboard support is documented per game.
 
+## Themes
+
+A 🎨 theme picker sits in each game's toolbar and on the hub. The choice is saved
+to `localStorage` (`lipuz.theme`) and applied to every page. `js/theme.js` runs in
+`<head>` so the saved theme is applied before first paint (no flash).
+
+| Theme | Look |
+|-------|------|
+| **Midnight** (default) | The original dark blue palette |
+| **LinkedIn Light** | LinkedIn blue (`#0a66c2`) on warm white — closest to real LinkedIn Games |
+| **LinkedIn Dark** | Light LinkedIn blue on near-black |
+| **Slate** | Cool neutral grey with a teal accent |
+| **Rosé Pine** | Warm low-contrast plum/rose |
+
+Each theme is just a `html[data-theme="..."]` block in `css/common.css` overriding
+the `:root` CSS custom properties, so every component re-themes automatically. To
+add another theme: add a `[data-theme]` block in `common.css` and one entry to the
+`THEMES` array in `js/theme.js`.
 ## Verification
 
 Automated end-to-end coverage lives in [`test/regression.ps1`](../test/README.md):
