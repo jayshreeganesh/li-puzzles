@@ -1,0 +1,35 @@
+.cc-clue {
+  min-height: 24px; font-size: 16px; text-align: center; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 16px; width: min(92vw, 460px);
+}
+.cc-board {
+  display: flex; flex-direction: column; gap: 8px;
+  width: min(92vw, 460px);
+}
+.cc-row {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px;
+  transition: background .12s, border-color .12s;
+}
+.cc-row.bonus { background: var(--bg-2); border-style: dashed; }
+.cc-row.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(74,163,255,.25); }
+.cc-row.locked { background: #1b3a2a; border-color: var(--good); }
+.cc-row.draggable { cursor: grab; }
+.cc-row.dragging { opacity: .4; }
+.cc-row.dragover { border-color: var(--accent); }
+.cc-handle { color: var(--muted); font-size: 18px; width: 18px; text-align: center; cursor: grab; }
+.cc-handle.hidden-handle { visibility: hidden; }
+.cc-tiles { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.cc-tiles .tile {
+  width: clamp(34px, 9vw, 46px); height: clamp(40px, 11vw, 52px);
+  background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(20px, 6vw, 28px); font-weight: 800; text-transform: uppercase;
+  color: var(--text);
+}
+.cc-tiles .tile.filled { background: var(--panel-2); }
+.cc-tiles .tile.given  { background: var(--accent-2); border-color: var(--accent); color:#fff; }
+.cc-clue-inline { font-size: 13px; color: var(--muted); width: 100px; text-align: right; }
+@media (max-width: 520px){ .cc-clue-inline { display:none; } }
