@@ -12,3 +12,5 @@ _*.html
 
 # Dependencies (none currently — pure static app)
 node_modules/
+.claude/
+.vscode/
