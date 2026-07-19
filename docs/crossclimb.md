@@ -1,7 +1,8 @@
 # 🪜 Crossclimb
 
-A word-ladder puzzle. Reorder scrambled rungs so each word differs from its
-neighbour by one letter, then solve the two bonus words that cap the ladder.
+A word-ladder puzzle. **Solve a clue on each rung by typing its word**, then
+reorder the rungs so each word is one letter off its neighbour, and finish the two
+bonus words that cap the ladder.
 
 - **Page:** `games/crossclimb.html`
 - **Logic:** `games/js/crossclimb.js`
@@ -9,34 +10,42 @@ neighbour by one letter, then solve the two bonus words that cap the ladder.
 
 ## Objective
 
-Arrange the five middle rungs into a valid ladder (each word one letter off its
-neighbour), then fill the dashed top and bottom rows with the bonus words from their
-clues to complete a 7-word chain.
+Complete a 7-word ladder: solve the five middle rungs from their clues, arrange
+them so each word changes exactly one letter from the next, then solve the top and
+bottom bookend words that unlock afterwards.
 
-## Rules
+## Rules (matches LinkedIn)
 
-- The **five middle rungs** are scrambled. Reorder them so each word differs from
-  its neighbour by **exactly one letter**.
-- Once the ladder is ordered, the **top** and **bottom** dashed rows unlock — type
-  the bonus words from their clues.
-- Each bonus word is **one letter different** from the rung it touches. Solve both
-  to finish.
+- Seven rungs form a word ladder where each word changes **one letter** from the
+  next.
+- The **five middle rungs start empty**, each with its **own clue**. Click a rung,
+  read its clue, and **type** the answer.
+- Reorder the rungs (drag by the handle, or tap two handles to swap) until the five
+  solved words form a valid **one-letter ladder**.
+- Once the ladder is ordered, the dashed **top and bottom** rungs **unlock** — click
+  each and solve its clue.
+- Each bonus word is one letter different from the rung it touches. Solve both to
+  finish.
 
 ## Controls
 
-- **Reorder rungs:** drag a rung up or down (mouse), or click two rungs to swap them
-  (touch-friendly).
-- **Bonus words:** click the dashed top/bottom row and type the answer to its clue.
+- **Type a word:** click a middle rung to select it (its clue shows above the
+  board), then type letters; **Backspace** deletes.
+- **Reorder rungs:** drag a rung by its **⠿ handle** (mouse), or **tap two handles**
+  to swap them (touch-friendly).
+- **Bonus words:** after the ladder is ordered, click the dashed top/bottom row and
+  type the answer to its clue.
 
 ## Hints
 
-**Hint** is progressive:
+**Hint** is progressive and mirrors the solving order:
 
-1. While the middle ladder is out of order, each Hint puts **one more rung** into
-   its correct place (choosing the ladder orientation you're already closer to, so
-   it doesn't fight your progress).
-2. Once the ladder is ordered, each Hint reveals **one more letter** of the top
-   bonus word, then the bottom one.
+1. If a middle word is unsolved, it **types one correct letter** into the first
+   unsolved rung.
+2. Once all five are solved, each Hint **moves one rung** into its correct ladder
+   position (choosing the orientation you're closer to).
+3. Once the ladder is ordered, each Hint **fills one letter** of the top bonus word,
+   then the bottom one.
 
 Repeated hints solve the whole puzzle.
 
@@ -44,19 +53,20 @@ Repeated hints solve the whole puzzle.
 
 Hand-authored bank in `data/crossclimb.js`. Each entry provides:
 
-- `ladder` — the middle rungs in correct top→bottom order (each consecutive pair one
-  letter apart),
+- `ladder` — the five middle rungs in correct top→bottom order (each consecutive
+  pair one letter apart),
 - `top` / `bottom` — the two bonus words capping the ladder (each one letter off the
   adjacent rung),
-- `clues` — a clue for every row, keyed by the word.
+- `clues` — a clue for **every** word (all seven rows), keyed by the word.
 
-Puzzles are selected by day/seed; a curated bank keeps every ladder a valid
-one-letter chain with sensible clues.
+Puzzles are selected by day/seed. On load the middle rungs are shuffled (and rotated
+if they happen to land in order) so play always starts scrambled and empty.
 
 ## Win condition
 
-The middle rungs are in a valid one-letter-step order **and** both bonus words match
-their answers → `Game.win('You climbed the ladder! 🪜')`.
+All five middle words are typed correctly **and** ordered into a valid one-letter
+ladder, **and** both bonus words match their answers →
+`Game.win('You climbed the ladder! 🪜')`.
 
 ## Difficulty
 

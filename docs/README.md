@@ -16,6 +16,8 @@ results modal, sharing, accessibility).
 | [🪜 Crossclimb](./crossclimb.md) | `games/crossclimb.html` | Word ladder | 7 rungs | Hand-authored bank |
 | [🎯 Pinpoint](./pinpoint.md) | `games/pinpoint.html` | Category guess | 5 clues | Hand-authored bank |
 
+> ⚖️ See [**FIDELITY.md**](./FIDELITY.md) for how closely each clone matches the real LinkedIn game.
+
 ## Shared mechanics (all games)
 
 - **Daily vs Free mode** — a segmented toggle in the toolbar. *Daily* seeds the

@@ -1,4 +1,7 @@
-/* ===================== Crossclimb ===================== */
+/* ===================== Crossclimb =====================
+   Faithful LinkedIn flow: each of the 5 middle rungs starts EMPTY with its own
+   clue. Click a rung, read its clue, and TYPE the answer. Then drag the rungs
+   into a one-letter word ladder. The top & bottom bookends unlock last. */
 (function () {
   'use strict';
   const boardEl = document.getElementById('board');
@@ -6,209 +9,250 @@
 
   let puzzle = null;
   let len = 4;
-  let midOrder = [];   // current order of the 5 ladder words (strings)
+  let mid = [];        // [{answer, typed:[]}] in current (draggable) order
   let topInput = [];   // letters typed in top bonus row
   let botInput = [];   // letters typed in bottom bonus row
-  let active = null;   // 'top' | 'bottom' | null
+  let active = null;   // integer index | 'top' | 'bottom' | null
   let started = false;
-  let dragIdx = null;  // index within midOrder being dragged
-  let selIdx = null;   // click-swap selection
+  let dragIdx = null;  // index within mid being dragged
+  let selIdx = null;   // handle click-swap selection (middle only)
 
   function begin() { if (!started) { started = true; Game.startTimer(); } }
+  function blank(n) { return new Array(n).fill(''); }
 
   function load(seed) {
     const rnd = Game.rng(seed);
     puzzle = window.CROSSCLIMB[Math.floor(rnd() * window.CROSSCLIMB.length)];
     len = puzzle.ladder[0].length;
-    midOrder = Game.shuffle(puzzle.ladder.slice(), rnd);
-    // guard: don't start already-solved
-    if (midOrder.join() === puzzle.ladder.join() || midOrder.join() === puzzle.ladder.slice().reverse().join()) {
-      // rotate to guarantee scrambled
-      midOrder.push(midOrder.shift());
+    let order = Game.shuffle(puzzle.ladder.slice(), rnd);
+    // guard: never start already in ladder order
+    if (order.join() === puzzle.ladder.join() || order.join() === puzzle.ladder.slice().reverse().join()) {
+      order.push(order.shift());
     }
-    topInput = new Array(len).fill('');
-    botInput = new Array(len).fill('');
+    mid = order.map(a => ({ answer: a, typed: blank(len) }));
+    topInput = blank(len); botInput = blank(len);
     active = null; started = false; selIdx = null;
   }
 
+  /* ---- state predicates ---- */
+  function rowDone(m) { return m.typed.join('') === m.answer; }
+  function middleSolved() { return mid.every(rowDone); }
+  function orderStr() { return mid.map(m => m.answer).join(','); }
+  function orientation() {
+    if (orderStr() === puzzle.ladder.join(',')) return 'fwd';
+    if (orderStr() === puzzle.ladder.slice().reverse().join(',')) return 'rev';
+    return null;
+  }
+  function middleOrdered() { return orientation() !== null; }
+  function bonusUnlocked() { return middleSolved() && middleOrdered(); }
+
+  /* ---- render ---- */
   function render() {
     boardEl.innerHTML = '';
     boardEl.appendChild(bonusRow('top'));
-    midOrder.forEach((w, i) => boardEl.appendChild(midRow(w, i)));
+    mid.forEach((m, i) => boardEl.appendChild(midRow(m, i)));
     boardEl.appendChild(bonusRow('bottom'));
     updateClue();
   }
 
-  function tilesRow(letters, opts) {
-    opts = opts || {};
+  function tilesRow(letters, cls) {
     const wrap = document.createElement('div');
     wrap.className = 'cc-tiles';
     for (let k = 0; k < len; k++) {
       const t = document.createElement('div');
-      t.className = 'tile' + (opts.given ? ' given' : (letters[k] ? ' filled' : ''));
+      t.className = 'tile' + (letters[k] ? ' filled' : '') + (cls ? ' ' + cls : '');
       t.textContent = letters[k] || '';
       wrap.appendChild(t);
     }
     return wrap;
   }
 
-  function midRow(word, i) {
+  function midRow(m, i) {
     const row = document.createElement('div');
     row.className = 'cc-row draggable';
     row.dataset.mid = i;
-    if (selIdx === i) row.classList.add('active');
+    const locked = bonusUnlocked();
+    if (active === i) row.classList.add('active');
+    if (selIdx === i) row.classList.add('swap');
+    if (rowDone(m)) row.classList.add('done');
+    if (locked) row.classList.add('locked');
     row.draggable = true;
+
     const handle = document.createElement('span');
     handle.className = 'cc-handle'; handle.textContent = '⠿';
+    handle.title = 'Drag to reorder (or tap two handles to swap)';
     row.appendChild(handle);
-    row.appendChild(tilesRow(word.split(''), { given: true }));
-    const cl = document.createElement('span');
-    cl.className = 'cc-clue-inline'; cl.textContent = '';
-    row.appendChild(cl);
+    row.appendChild(tilesRow(m.typed, rowDone(m) ? 'ok' : ''));
+    const tag = document.createElement('span');
+    tag.className = 'cc-clue-inline'; tag.textContent = rowDone(m) ? '✓' : 'clue ▸';
+    row.appendChild(tag);
 
-    // drag events
+    // drag to reorder
     row.addEventListener('dragstart', (e) => { dragIdx = i; row.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
     row.addEventListener('dragend', () => { row.classList.remove('dragging'); dragIdx = null; boardEl.querySelectorAll('.dragover').forEach(x => x.classList.remove('dragover')); });
     row.addEventListener('dragover', (e) => { e.preventDefault(); row.classList.add('dragover'); });
     row.addEventListener('dragleave', () => row.classList.remove('dragover'));
     row.addEventListener('drop', (e) => { e.preventDefault(); row.classList.remove('dragover'); doMove(dragIdx, i); });
 
-    // click-to-swap fallback
-    row.addEventListener('click', () => {
-      active = null;
-      if (selIdx === null) { selIdx = i; render(); }
+    // handle = touch swap; row body = select for typing
+    handle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (selIdx === null) { selIdx = i; active = null; render(); }
       else if (selIdx === i) { selIdx = null; render(); }
       else { doSwap(selIdx, i); selIdx = null; }
     });
+    row.addEventListener('click', () => { selIdx = null; active = i; begin(); render(); });
     return row;
   }
 
   function bonusRow(which) {
     const row = document.createElement('div');
     row.className = 'cc-row bonus';
+    const unlocked = bonusUnlocked();
+    if (!unlocked) row.classList.add('locked-bonus');
     if (active === which) row.classList.add('active');
     row.dataset.bonus = which;
     const handle = document.createElement('span');
     handle.className = 'cc-handle hidden-handle'; handle.textContent = '⠿';
     row.appendChild(handle);
-    row.appendChild(tilesRow(which === 'top' ? topInput : botInput, {}));
-    const cl = document.createElement('span');
-    cl.className = 'cc-clue-inline'; cl.textContent = 'clue ▸';
-    row.appendChild(cl);
-    row.addEventListener('click', () => { selIdx = null; active = which; begin(); render(); });
+    const arr = which === 'top' ? topInput : botInput;
+    row.appendChild(tilesRow(arr, ''));
+    const tag = document.createElement('span');
+    tag.className = 'cc-clue-inline'; tag.textContent = unlocked ? 'clue ▸' : '🔒';
+    row.appendChild(tag);
+    if (unlocked) row.addEventListener('click', () => { selIdx = null; active = which; begin(); render(); });
     return row;
   }
 
+  /* ---- moves ---- */
   function doMove(from, to) {
-    if (Game.isSolved()) return;
-    if (from == null || to == null || from === to) return;
+    if (Game.isSolved() || from == null || to == null || from === to) return;
     begin(); Game.mark();
-    const [item] = midOrder.splice(from, 1);
-    midOrder.splice(to, 0, item);
-    render(); checkWin();
+    const [item] = mid.splice(from, 1);
+    mid.splice(to, 0, item);
+    update();
   }
   function doSwap(a, b) {
     if (Game.isSolved()) return;
     begin(); Game.mark();
-    [midOrder[a], midOrder[b]] = [midOrder[b], midOrder[a]];
-    render(); checkWin();
+    [mid[a], mid[b]] = [mid[b], mid[a]];
+    update();
   }
 
-  function updateClue() {
-    if (active === 'top') clueEl.textContent = '⬆ Top word: ' + (puzzle.clues[puzzle.top] || '');
-    else if (active === 'bottom') clueEl.textContent = '⬇ Bottom word: ' + (puzzle.clues[puzzle.bottom] || '');
-    else clueEl.textContent = 'Drag the rungs so each word changes ONE letter from the next. Then click a dashed row to solve the caps.';
-  }
-
+  /* ---- typing ---- */
   document.addEventListener('keydown', (e) => {
-    if (Game.isSolved() || !active) return;
-    const arr = active === 'top' ? topInput : botInput;
+    if (Game.isSolved() || active === null) return;
+    let arr = null;
+    if (active === 'top' || active === 'bottom') {
+      if (!bonusUnlocked()) return;
+      arr = active === 'top' ? topInput : botInput;
+    } else {
+      arr = mid[active] && mid[active].typed;
+    }
+    if (!arr) return;
     if (/^[a-zA-Z]$/.test(e.key)) {
       const k = arr.findIndex(x => !x);
-      if (k >= 0) { begin(); Game.mark(); arr[k] = e.key.toUpperCase(); render(); checkWin(); }
+      if (k >= 0) { begin(); Game.mark(); arr[k] = e.key.toUpperCase(); update(); }
     } else if (e.key === 'Backspace') {
-      let k = arr.map(x => !!x).lastIndexOf(true);
-      if (k >= 0) { Game.mark(); arr[k] = ''; render(); }
+      const k = arr.map(x => !!x).lastIndexOf(true);
+      if (k >= 0) { Game.mark(); arr[k] = ''; update(); }
       e.preventDefault();
     }
   });
 
-  function midMatches() {
-    const cur = midOrder.join(',');
-    const fwd = puzzle.ladder.join(',');
-    const rev = puzzle.ladder.slice().reverse().join(',');
-    if (cur === fwd) return 'fwd';
-    if (cur === rev) return 'rev';
-    return null;
+  /* ---- clue + evaluation ---- */
+  function updateClue() {
+    if (typeof active === 'number' && mid[active]) {
+      clueEl.textContent = '▸ ' + (puzzle.clues[mid[active].answer] || '');
+    } else if (active === 'top' && bonusUnlocked()) {
+      clueEl.textContent = '⬆ Top word: ' + (puzzle.clues[puzzle.top] || '');
+    } else if (active === 'bottom' && bonusUnlocked()) {
+      clueEl.textContent = '⬇ Bottom word: ' + (puzzle.clues[puzzle.bottom] || '');
+    } else if (!middleSolved()) {
+      clueEl.textContent = 'Click a rung, read its clue, and type the answer.';
+    } else if (!middleOrdered()) {
+      clueEl.textContent = 'All five found! Drag the rungs so each word changes ONE letter from the next.';
+    } else {
+      clueEl.textContent = 'Ladder locked! Click the dashed top & bottom rows and solve their clues.';
+    }
   }
 
-  function checkWin() {
-    const m = midMatches();
-    // lock visual for middle when matched
-    boardEl.querySelectorAll('.cc-row.draggable').forEach(r => r.classList.toggle('locked', !!m));
-    if (!m) { Game.status('Keep ordering the rungs…'); return; }
-    const wantTop = m === 'fwd' ? puzzle.top : puzzle.bottom;
-    const wantBot = m === 'fwd' ? puzzle.bottom : puzzle.top;
-    const topStr = topInput.join(''), botStr = botInput.join('');
-    Game.status('Ladder ordered! Now fill the top & bottom words.', 'good');
-    if (topStr === wantTop && botStr === wantBot) {
+  function update() { render(); evaluate(); }
+
+  function evaluate() {
+    const solved = middleSolved(), ordered = middleOrdered();
+    if (!solved) { Game.status('Solve the five clues by typing each answer.'); return; }
+    if (!ordered) { Game.status('All five found — now order them into a one-letter ladder.', 'good'); return; }
+    const or = orientation();
+    const wantTop = or === 'fwd' ? puzzle.top : puzzle.bottom;
+    const wantBot = or === 'fwd' ? puzzle.bottom : puzzle.top;
+    if (topInput.join('') === wantTop && botInput.join('') === wantBot) {
       Game.win('You climbed the ladder! 🪜');
+    } else {
+      Game.status('Ladder locked! Now solve the top & bottom clues.', 'good');
     }
   }
 
-  function hint() {
-    if (Game.isSolved()) return;
-    begin(); Game.mark();
-    const m = midMatches();
-    if (!m) {
-      // put ONE more rung into its correct place (matching the nearer ladder orientation)
-      const target = nearerLadder();
-      const wrong = midOrder.findIndex((w, i) => w !== target[i]);
-      if (wrong >= 0) {
-        const correct = target[wrong];
-        const from = midOrder.indexOf(correct);
-        [midOrder[wrong], midOrder[from]] = [midOrder[from], midOrder[wrong]];
-      }
-      selIdx = null; render(); checkWin(); return;
-    }
-    const wantTop = m === 'fwd' ? puzzle.top : puzzle.bottom;
-    const wantBot = m === 'fwd' ? puzzle.bottom : puzzle.top;
-    // reveal ONE next letter of the top word, then the bottom word
-    if (topInput.join('') !== wantTop) { revealLetter(topInput, wantTop, 'top'); return; }
-    if (botInput.join('') !== wantBot) { revealLetter(botInput, wantBot, 'bottom'); return; }
-  }
-  // choose the ladder orientation the player is closer to, so hints don't fight their progress
+  /* ---- hint (progressive) ---- */
   function nearerLadder() {
     const fwd = puzzle.ladder, rev = puzzle.ladder.slice().reverse();
-    const score = (t) => midOrder.reduce((n, w, i) => n + (w === t[i] ? 1 : 0), 0);
+    const score = (t) => mid.reduce((n, m, i) => n + (m.answer === t[i] ? 1 : 0), 0);
     return score(rev) > score(fwd) ? rev : fwd;
   }
-  function revealLetter(arr, want, which) {
-    active = which;
-    // fix the first wrong/blank slot to its correct letter
+  function revealInto(arr, want) {
     let k = arr.findIndex((ch, i) => ch !== want[i]);
     if (k < 0) k = arr.findIndex(ch => !ch);
     if (k >= 0) arr[k] = want[k];
-    render(); checkWin();
   }
+  function hint() {
+    if (Game.isSolved()) return;
+    begin(); Game.mark();
+    // 1) fill a letter into the first unsolved rung
+    if (!middleSolved()) {
+      const idx = mid.findIndex(m => !rowDone(m));
+      active = idx;
+      revealInto(mid[idx].typed, mid[idx].answer);
+      update(); return;
+    }
+    // 2) move one rung into its correct ladder position
+    if (!middleOrdered()) {
+      const target = nearerLadder();
+      const wrong = mid.findIndex((m, i) => m.answer !== target[i]);
+      if (wrong >= 0) {
+        const from = mid.findIndex(m => m.answer === target[wrong]);
+        [mid[wrong], mid[from]] = [mid[from], mid[wrong]];
+      }
+      selIdx = null; update(); return;
+    }
+    // 3) reveal the bonus words, top then bottom
+    const or = orientation();
+    const wantTop = or === 'fwd' ? puzzle.top : puzzle.bottom;
+    const wantBot = or === 'fwd' ? puzzle.bottom : puzzle.top;
+    if (topInput.join('') !== wantTop) { active = 'top'; revealInto(topInput, wantTop); update(); return; }
+    if (botInput.join('') !== wantBot) { active = 'bottom'; revealInto(botInput, wantBot); update(); return; }
+  }
+
   function reset() {
+    mid.forEach(m => m.typed = blank(len));
+    // reshuffle order too, for a genuine restart
     const rnd = Game.rng(Game.randomSeed());
-    midOrder = Game.shuffle(puzzle.ladder.slice(), rnd);
-    topInput = new Array(len).fill(''); botInput = new Array(len).fill('');
-    active = null; selIdx = null; started = false; Game.timer.reset(); render();
+    mid = Game.shuffle(mid, rnd);
+    topInput = blank(len); botInput = blank(len);
+    active = null; selIdx = null; started = false; Game.timer.reset(); update();
   }
   function newGame() { load(Game.pickSeed()); render(); Game.status(''); }
 
   Game.init({
     id: 'crossclimb', onNew: newGame, onHint: hint, onReset: reset,
-    snapshot: () => ({ mid: midOrder.slice(), top: topInput.slice(), bot: botInput.slice(), active }),
-    restore: (s) => { midOrder = s.mid.slice(); topInput = s.top.slice(); botInput = s.bot.slice(); active = s.active; selIdx = null; render(); checkWin(); },
+    snapshot: () => ({ mid: mid.map(m => ({ answer: m.answer, typed: m.typed.slice() })), top: topInput.slice(), bot: botInput.slice(), active }),
+    restore: (s) => { mid = s.mid.map(m => ({ answer: m.answer, typed: m.typed.slice() })); topInput = s.top.slice(); botInput = s.bot.slice(); active = s.active; selIdx = null; update(); },
     help: [{ h: 'Rules', items: [
-      'The five middle rungs are scrambled. Reorder them so each word differs from its neighbour by exactly one letter.',
-      'Drag a rung up or down (mouse), or click two rungs to swap them (touch).',
-      'Once the ladder is ordered, click the dashed top and bottom rows and type the bonus words from their clues.',
+      'Seven rungs form a word ladder where each word changes ONE letter from the next.',
+      'The five middle rungs start empty, each with its own clue. Click a rung, read the clue, and type the answer.',
+      'Drag a rung by its handle to reorder (or tap two handles to swap) until the five words form a one-letter ladder.',
+      'When the ladder is ordered, the dashed top and bottom rungs unlock — click each and solve its clue.',
       'Each bonus word is one letter different from the rung it touches. Solve both to finish.',
-      'Stuck? Hint fixes one rung at a time, then fills one bonus-word letter per tap.'
+      'Stuck? Hint types one letter of an unsolved rung, then orders a rung, then fills the bonus words.'
     ]}]
   });
 

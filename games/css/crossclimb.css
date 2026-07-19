@@ -33,3 +33,12 @@
 .cc-tiles .tile.given  { background: var(--accent-2); border-color: var(--accent); color:#fff; }
 .cc-clue-inline { font-size: 13px; color: var(--muted); width: 100px; text-align: right; }
 @media (max-width: 520px){ .cc-clue-inline { display:none; } }
+
+/* --- typed-word states (full LinkedIn flow) --- */
+.cc-tiles .tile.ok { background: var(--good); border-color: var(--good); color: #06231a; }
+.cc-row.draggable { cursor: pointer; }
+.cc-row.draggable .cc-handle { cursor: grab; }
+.cc-row.done { border-color: var(--good); }
+.cc-row.swap { border-color: var(--warn); box-shadow: 0 0 0 2px rgba(245,196,81,.3); }
+.cc-row.bonus.locked-bonus { opacity: .55; }
+.cc-row.bonus.locked-bonus .cc-clue-inline { color: var(--muted); }

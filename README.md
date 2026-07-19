@@ -7,13 +7,13 @@ A collection of 8 brain-teasing puzzles and logic games, each with unique rules 
 ## Games Overview
 
 ### 🪜 Crossclimb
-A word ladder puzzle with a twist.
+A word ladder puzzle: solve a clue on each rung, then order them.
 * **Rules**: 
-  * The five middle rungs are scrambled. Reorder them so each word differs from its neighbour by exactly one letter.
-  * Drag a rung up or down (mouse), or click two rungs to swap them (touch).
-  * Once the ladder is ordered, click the dashed top and bottom rows and type the bonus words from their clues.
+  * The five middle rungs start empty, each with its own clue. Click a rung, read the clue, and type the answer.
+  * Reorder the rungs (drag by the handle, or tap two handles to swap) so each word differs from its neighbour by exactly one letter.
+  * Once the ladder is ordered, the dashed top and bottom rungs unlock — click each and solve its clue.
   * Each bonus word is one letter different from the rung it touches. Solve both to finish.
-* **Hints**: Stuck? Hint fixes one rung at a time, then fills one bonus-word letter per tap.
+* **Hints**: Stuck? Hint types one letter of an unsolved rung, then orders a rung, then fills the bonus words.
 
 ### 🟦 Patches
 A spatial reasoning game where you partition the grid based on clues.
