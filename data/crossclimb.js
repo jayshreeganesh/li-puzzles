@@ -330,5 +330,135 @@ window.CROSSCLIMB = [
       LICK: 'What a dog does with its tongue',
       KICK: 'To strike with your foot'
     }
+  },
+  {
+    ladder: ['WARD', 'WORD', 'CORD', 'CORE', 'BORE'],
+    top: 'WARM', bottom: 'BONE',
+    clues: {
+      WARM: 'Gently hot',
+      WARD: 'A hospital section',
+      WORD: 'A unit of language',
+      CORD: 'A length of cable',
+      CORE: 'The centre of an apple',
+      BORE: 'To drill — or to dull',
+      BONE: 'Part of the skeleton'
+    }
+  },
+  {
+    ladder: ['COOL', 'COAL', 'COAT', 'GOAT', 'GOAD'],
+    top: 'COOK', bottom: 'ROAD',
+    clues: {
+      COOK: 'To prepare food with heat',
+      COOL: 'Mildly cold — or stylish',
+      COAL: 'Black fuel from a mine',
+      COAT: 'A warm outer garment',
+      GOAT: 'A horned farm animal',
+      GOAD: 'To prod into action',
+      ROAD: 'Cars travel on it'
+    }
+  },
+  {
+    ladder: ['SILK', 'SILT', 'SALT', 'MALT', 'MELT'],
+    top: 'SICK', bottom: 'BELT',
+    clues: {
+      SICK: 'Unwell',
+      SILK: 'Smooth fabric from silkworms',
+      SILT: 'Fine river sediment',
+      SALT: 'Seasoning from the sea',
+      MALT: 'Grain used in brewing',
+      MELT: 'What ice does when warm',
+      BELT: 'Worn around the waist'
+    }
+  },
+  {
+    ladder: ['DINE', 'WINE', 'VINE', 'VANE', 'CANE'],
+    top: 'DIME', bottom: 'CAKE',
+    clues: {
+      DIME: 'A ten-cent coin',
+      DINE: 'To eat dinner',
+      WINE: 'A drink from grapes',
+      VINE: 'A climbing plant',
+      VANE: 'A weather ___ shows wind direction',
+      CANE: 'A walking stick',
+      CAKE: 'A birthday treat'
+    }
+  },
+  {
+    ladder: ['BAND', 'BEND', 'BEAD', 'READ', 'ROAD'],
+    top: 'HAND', bottom: 'TOAD',
+    clues: {
+      HAND: 'At the end of your arm',
+      BAND: 'A group of musicians',
+      BEND: 'To curve',
+      BEAD: 'A small ball on a string',
+      READ: 'What you do with a book',
+      ROAD: 'A route for vehicles',
+      TOAD: 'A warty amphibian'
+    }
+  },
+  {
+    ladder: ['TALL', 'TELL', 'BELL', 'BALL', 'BALD'],
+    top: 'FALL', bottom: 'BOLD',
+    clues: {
+      FALL: 'To drop — or autumn',
+      TALL: 'Of great height',
+      TELL: 'To inform',
+      BELL: 'It rings',
+      BALL: 'A round plaything',
+      BALD: 'Without hair',
+      BOLD: 'Daring'
+    }
+  },
+  {
+    ladder: ['PACK', 'PACE', 'RACE', 'RICE', 'RIDE'],
+    top: 'PICK', bottom: 'RIPE',
+    clues: {
+      PICK: 'To choose',
+      PACK: 'To fill a suitcase',
+      PACE: 'Speed of movement',
+      RACE: 'A speed contest',
+      RICE: 'A staple grain',
+      RIDE: 'To travel on a bike or horse',
+      RIPE: 'Ready to eat'
+    }
+  },
+  {
+    ladder: ['BEAR', 'BEAD', 'BEND', 'BAND', 'BALD'],
+    top: 'NEAR', bottom: 'BALL',
+    clues: {
+      NEAR: 'Close by',
+      BEAR: 'A large forest mammal',
+      BEAD: 'Necklace piece',
+      BEND: 'To curve',
+      BAND: 'A musical group',
+      BALD: 'Hairless',
+      BALL: 'A round toy'
+    }
+  },
+  {
+    ladder: ['SAND', 'BAND', 'BIND', 'FIND', 'FINE'],
+    top: 'SEND', bottom: 'WINE',
+    clues: {
+      SEND: 'To dispatch',
+      SAND: 'It covers a beach',
+      BAND: 'A ring, or a group',
+      BIND: 'To tie together',
+      FIND: 'To discover',
+      FINE: 'Okay — or a penalty',
+      WINE: 'A grape drink'
+    }
+  },
+  {
+    ladder: ['MAST', 'MASK', 'TASK', 'TUSK', 'DUSK'],
+    top: 'MOST', bottom: 'DUST',
+    clues: {
+      MOST: 'The greatest amount',
+      MAST: 'A ship’s vertical pole',
+      MASK: 'It covers the face',
+      TASK: 'A job to be done',
+      TUSK: 'An elephant’s long tooth',
+      DUSK: 'Twilight',
+      DUST: 'Fine dry particles'
+    }
   }
 ];

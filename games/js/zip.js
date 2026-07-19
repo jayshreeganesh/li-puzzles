@@ -86,14 +86,17 @@
   }
 
   function generate(seed) {
+    Game.setSeed(seed);
     N = 6;
     let sol = null, t = 0;
     while (!sol && t < 60) sol = hamiltonian((seed + t++) >>> 0);
     if (!sol) sol = hamiltonian((seed + 777) >>> 0);
     order = sol;
 
-    // place numbers: 1 at start, last at end, plus middles
-    const K = 6 + Math.floor(Game.rng(seed)() * 3); // 6..8
+    // Fewer checkpoints = harder (more freedom in the path). Scale down with difficulty.
+    // The uniqueness augmenter below still adds checkpoints back if needed, so this is a floor.
+    const diff = Game.difficulty();               // 0..6
+    const K = [9, 8, 8, 7, 7, 6, 6][diff] + Math.floor(Game.rng(seed)() * 2);
     numberAt = {};
     const positions = new Set([0, order.length - 1]);
     const rnd = Game.rng((seed ^ 0x9e3779b9) >>> 0);
@@ -260,6 +263,35 @@
   boardEl.addEventListener('pointercancel', endDraw);
   window.addEventListener('resize', () => requestAnimationFrame(drawPath));
 
+  // ---- keyboard: arrows move a cursor, Enter/Space extends the path, Backspace trims ----
+  let cursor = 0;
+  function paintCursor() {
+    boardEl.querySelectorAll('.cell.kb-cursor').forEach(e => e.classList.remove('kb-cursor'));
+    const el = boardEl.querySelector(`.cell[data-i="${cursor}"]`);
+    if (el) el.classList.add('kb-cursor');
+  }
+  document.addEventListener('keydown', (e) => {
+    if (Game.isSolved()) return;
+    const [r, c] = rc(cursor);
+    if (e.key === 'ArrowUp' && r > 0) { cursor = idx(r - 1, c); paintCursor(); e.preventDefault(); }
+    else if (e.key === 'ArrowDown' && r < N - 1) { cursor = idx(r + 1, c); paintCursor(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' && c > 0) { cursor = idx(r, c - 1); paintCursor(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight' && c < N - 1) { cursor = idx(r, c + 1); paintCursor(); e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') {
+      Game.mark();
+      const pos = path.indexOf(cursor);
+      if (pos >= 0) { path = path.slice(0, pos + 1); drawPath(); }   // on-path → trim to here
+      else tryAdd(cursor);                                          // else start/extend
+      e.preventDefault();
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      if (path.length) {
+        Game.mark(); path.pop(); drawPath();
+        if (path.length) { cursor = path[path.length - 1]; paintCursor(); }
+      }
+      e.preventDefault();
+    }
+  });
+
   function hint() {
     if (Game.isSolved()) return;
     Game.mark();
@@ -277,7 +309,7 @@
     drawPath(); checkWin();
   }
   function reset() { path = []; started = false; Game.timer.reset(); drawPath(); }
-  function newGame() { generate(Game.pickSeed()); render(); }
+  function newGame() { generate(Game.pickSeed()); render(); cursor = 0; paintCursor(); }
 
   Game.init({
     id: 'zip', onNew: newGame, onHint: hint, onReset: reset,

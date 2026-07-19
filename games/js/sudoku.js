@@ -42,17 +42,24 @@
   }
 
   function generate(seed) {
+    Game.setSeed(seed);
     const rnd = Game.rng(seed);
+    // More givens on easy days → fewer on hard days (min-givens floor).
+    const diff = Game.difficulty();               // 0..6
+    const minGivens = [22, 20, 18, 17, 16, 15, 14][diff];
     solution = Array.from({ length: SIZE }, () => new Array(SIZE).fill(0));
     solveFill(solution, rnd);
     const puz = solution.map(row => row.slice());
     const cells = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) cells.push([r, c]);
     Game.shuffle(cells, rnd);
+    let givenCount = SIZE * SIZE;
     for (const [r, c] of cells) {
+      if (givenCount <= minGivens) break;
       const saved = puz[r][c]; puz[r][c] = 0;
       const g = puz.map(row => row.slice());
       if (countSolutions(g, 2) !== 1) puz[r][c] = saved;
+      else givenCount--;
     }
     given = puz.map(row => row.map(v => v !== 0));
     state = puz.map(row => row.slice());

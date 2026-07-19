@@ -330,6 +330,21 @@
     },
     isDaily() { return this.mode === 'daily'; },
 
+    /* Difficulty 0..6 (Mon=0 … Sun=6), LinkedIn-style ramp.
+       Daily mode uses the real weekday. Free mode derives a level from the
+       current seed so "New puzzle" still varies difficulty. Games call
+       Game.setSeed(seed) at generation time so free mode can read it. */
+    difficulty() {
+      if (this.mode === 'daily') {
+        const dow = new Date().getDay();      // 0=Sun..6=Sat
+        return (dow + 6) % 7;                 // remap so Mon=0 … Sun=6
+      }
+      // free mode: spread across 1..5 based on seed (avoid extremes every time)
+      return 1 + ((this._seed >>> 0) % 5);
+    },
+    /* Games call this at the top of generate(seed) so difficulty() works in free mode. */
+    setSeed(seed) { this._seed = seed >>> 0; return seed; },
+
     newGame() {
       this.timer.reset();
       this.hideWin();
@@ -418,6 +433,100 @@
       btn.className = 'btn'; btn.id = 'modal-share'; btn.textContent = '🔗 Share';
       btn.addEventListener('click', () => this.share(btn));
       row.insertBefore(btn, row.firstChild);
+      // "🖼 Card" — opens a visual PNG result card with copy-image / download
+      const card = document.createElement('button');
+      card.className = 'btn'; card.id = 'modal-card'; card.textContent = '🖼 Card';
+      card.addEventListener('click', () => this.showShareCard());
+      row.insertBefore(card, btn.nextSibling);
+    },
+
+    /* Draw a themed PNG result card onto a canvas and return it. */
+    _drawShareCard() {
+      const w = this._lastWin || { ms: this.timer.elapsed, streak: getStats(this.id).dailyStreak, wasDaily: this.isDaily(), isBest: false };
+      const scale = 2;                        // crisp on retina / when scaled down
+      const W = 600, H = 315;
+      const cv = document.createElement('canvas');
+      cv.width = W * scale; cv.height = H * scale;
+      const x = cv.getContext('2d');
+      x.scale(scale, scale);
+      // background gradient (matches app theme)
+      const g = x.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#16273a'); g.addColorStop(1, '#0e1621');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      // accent frame
+      x.strokeStyle = '#2c4056'; x.lineWidth = 2; x.strokeRect(12, 12, W - 24, H - 24);
+      x.textBaseline = 'alphabetic';
+      // brand
+      x.fillStyle = '#90a4bd'; x.font = '600 16px system-ui, sans-serif';
+      x.fillText('LI PUZZLES', 40, 58);
+      // game title
+      x.fillStyle = '#e8eef5'; x.font = '800 40px system-ui, sans-serif';
+      x.fillText(this.title, 40, 108);
+      // date / mode chip
+      x.fillStyle = '#4aa3ff'; x.font = '600 16px system-ui, sans-serif';
+      x.fillText(w.wasDaily ? '● Daily · ' + todayStr() : '● Free play', 40, 140);
+      // big time
+      x.fillStyle = '#e8eef5'; x.font = '700 22px system-ui, sans-serif';
+      x.fillText('Solved in', 40, 210);
+      x.fillStyle = '#4aa3ff'; x.font = '800 68px ui-monospace, Consolas, monospace';
+      x.fillText(this.timer.fmt(w.ms), 40, 268);
+      // right-side badges
+      x.textAlign = 'right';
+      if (w.isBest) { x.fillStyle = '#2ecc71'; x.font = '800 20px system-ui, sans-serif'; x.fillText('★ NEW BEST', W - 40, 210); }
+      if (w.wasDaily && w.streak) { x.fillStyle = '#f5c451'; x.font = '800 30px system-ui, sans-serif'; x.fillText('🔥 ' + w.streak, W - 40, 262); }
+      x.textAlign = 'left';
+      // footer
+      x.fillStyle = '#90a4bd'; x.font = '500 15px system-ui, sans-serif';
+      x.fillText('🧩 Can you beat my time?', 40, H - 30);
+      return cv;
+    },
+
+    /* Popup previewing the share card with Copy-image + Download actions. */
+    showShareCard() {
+      let back = document.getElementById('card-backdrop');
+      if (!back) {
+        back = document.createElement('div');
+        back.className = 'modal-backdrop'; back.id = 'card-backdrop';
+        back.innerHTML = `
+          <div class="modal card-modal">
+            <button class="modal-close" id="card-close" aria-label="Close">✕</button>
+            <h2>🖼 Your result card</h2>
+            <div class="card-preview" id="card-preview"></div>
+            <div class="btn-row">
+              <button class="btn primary" id="card-copy">📋 Copy image</button>
+              <button class="btn" id="card-download">⬇ Download</button>
+            </div>
+          </div>`;
+        document.body.appendChild(back);
+        back.addEventListener('click', (e) => { if (e.target === back) back.classList.remove('show'); });
+        back.querySelector('#card-close').addEventListener('click', () => back.classList.remove('show'));
+      }
+      const cv = this._drawShareCard();
+      const preview = back.querySelector('#card-preview');
+      preview.innerHTML = '';
+      cv.style.width = '100%'; cv.style.height = 'auto'; cv.style.borderRadius = '10px';
+      cv.style.display = 'block';
+      preview.appendChild(cv);
+
+      const fname = 'li-puzzles-' + this.id + (this.isDaily() ? '-' + todayStr() : '') + '.png';
+      back.querySelector('#card-download').onclick = () => {
+        const a = document.createElement('a');
+        a.href = cv.toDataURL('image/png'); a.download = fname;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      };
+      const copyBtn = back.querySelector('#card-copy');
+      copyBtn.onclick = () => {
+        const restore = () => { const o = copyBtn.textContent; copyBtn.textContent = '✓ Copied!'; setTimeout(() => copyBtn.textContent = o, 1600); };
+        if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+          cv.toBlob((blob) => {
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(restore)
+              .catch(() => { copyBtn.textContent = 'Use Download ⬇'; });
+          }, 'image/png');
+        } else {
+          copyBtn.textContent = 'Use Download ⬇';    // clipboard image unsupported (e.g. file://)
+        }
+      };
+      back.classList.add('show');
     },
     shareText() {
       const w = this._lastWin || { ms: this.timer.elapsed, streak: getStats(this.id).dailyStreak, wasDaily: this.isDaily() };
@@ -446,11 +555,68 @@
             <button class="btn" id="stats-share">🔗 Share</button>
             <button class="btn primary" id="stats-close">Close</button>
           </div>
+          <div class="stats-backup">
+            <span class="stats-backup-label">All games · offline backup</span>
+            <div class="btn-row">
+              <button class="btn ghost" id="stats-export">⬇ Export</button>
+              <button class="btn ghost" id="stats-import">⬆ Import</button>
+            </div>
+          </div>
+          <input type="file" id="stats-import-file" accept="application/json,.json" class="hidden" />
         </div>`;
       document.body.appendChild(back);
       back.addEventListener('click', (e) => { if (e.target === back) back.classList.remove('show'); });
       back.querySelector('#stats-close').addEventListener('click', () => back.classList.remove('show'));
       back.querySelector('#stats-share').addEventListener('click', (e) => this.share(e.target));
+      back.querySelector('#stats-export').addEventListener('click', (e) => this.exportStats(e.target));
+      const fileInput = back.querySelector('#stats-import-file');
+      back.querySelector('#stats-import').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) this.importStatsFile(file);
+        e.target.value = '';                       // allow re-importing the same file
+      });
+    },
+
+    /* --- offline backup: export / import every lipuz.* key across all games --- */
+    _collectBackup() {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('lipuz.') === 0) data[k] = localStorage.getItem(k);
+      }
+      return { app: 'li-puzzles', version: 1, exported: todayStr(), data };
+    },
+    exportStats(btn) {
+      const json = JSON.stringify(this._collectBackup(), null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'li-puzzles-stats-' + todayStr() + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (btn) { const o = btn.textContent; btn.textContent = '✓ Saved'; setTimeout(() => { btn.textContent = o; }, 1600); }
+    },
+    importStatsFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const data = parsed && parsed.data ? parsed.data : parsed;   // accept a bare {key:val} map too
+          if (!data || typeof data !== 'object') throw new Error('bad format');
+          let n = 0;
+          for (const k in data) {
+            if (k.indexOf('lipuz.') === 0) { localStorage.setItem(k, data[k]); n++; }
+          }
+          if (!n) throw new Error('no li-puzzles data found');
+          this.status('Imported ' + n + ' entries — reloading…', 'good');
+          setTimeout(() => location.reload(), 700);
+        } catch (err) {
+          this.status('Import failed: ' + err.message, 'bad');
+        }
+      };
+      reader.onerror = () => this.status('Could not read file', 'bad');
+      reader.readAsText(file);
     },
     showStats() {
       const st = getStats(this.id);

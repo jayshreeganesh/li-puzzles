@@ -7,6 +7,7 @@
   let solRects = [];     // solution rectangles {r,c,w,h}
   let rects = [];        // player rectangles {r,c,w,h,el}
   let started = false, drawing = false, dragStart = null, dragEl = null;
+  let ghost = null;      // {r,c,w,h} next solution rect being previewed by hints
 
   const idx = (r, c) => r * N + c;
 
@@ -41,19 +42,16 @@
   }
   const SHAPE_ICON = { square: '⬛', wide: '▭', tall: '▯', any: '＊' };
 
-  // All rectangles matching a clue: contain the clue cell, match area & shape,
-  // stay in bounds, and enclose no OTHER clue cell.
+  // All rectangles matching a clue: contain the clue cell, match shape, stay in
+  // bounds, and enclose no OTHER clue cell. If the clue's number is hidden
+  // (hideNum), the area is unconstrained — only the shape badge limits it.
   function candidateRects(clue, allClues) {
     const out = [];
-    for (let h = 1; h <= N; h++) {
-      if (clue.area % h !== 0) continue;
-      const w = clue.area / h;
-      if (w > N || h > N) continue;
-      if (clue.shape !== 'any' && shapeOf(w, h) !== clue.shape) continue;
-      // top-left can range so the rect still covers (clue.r, clue.c)
+    const consider = (w, h) => {
+      if (w < 1 || h < 1 || w > N || h > N) return;
+      if (clue.shape !== 'any' && shapeOf(w, h) !== clue.shape) return;
       for (let r = Math.max(0, clue.r - h + 1); r <= clue.r && r + h <= N; r++) {
         for (let c = Math.max(0, clue.c - w + 1); c <= clue.c && c + w <= N; c++) {
-          // reject if any other clue falls inside
           let ok = true;
           for (const o of allClues) {
             if (o === clue) continue;
@@ -62,6 +60,11 @@
           if (ok) out.push({ r, c, w, h });
         }
       }
+    };
+    if (clue.hideNum) {
+      for (let h = 1; h <= N; h++) for (let w = 1; w <= N; w++) consider(w, h);
+    } else {
+      for (let h = 1; h <= N; h++) { if (clue.area % h === 0) consider(clue.area / h, h); }
     }
     return out;
   }
@@ -108,8 +111,28 @@
     });
   }
 
+  // Hide as many clue numbers as possible (up to `maxHide`) while the board stays
+  // uniquely solvable. Hiding loosens constraints, so we only keep a hide if
+  // uniqueness survives. Returns the (mutated) clue array.
+  function hideNumbers(cl, maxHide, rnd) {
+    if (maxHide <= 0) return cl;
+    const order = Game.shuffle(cl.map((_, i) => i), rnd);
+    let hidden = 0;
+    for (const i of order) {
+      if (hidden >= maxHide) break;
+      cl[i].hideNum = true;
+      if (countSolutions(cl, 2) === 1) hidden++;
+      else cl[i].hideNum = false;      // revert: hiding broke uniqueness
+    }
+    return cl;
+  }
+
   function generate(seed) {
+    Game.setSeed(seed);
     N = 6;
+    // Harder days hide more clue numbers (LinkedIn-style blank clues).
+    const diff = Game.difficulty();               // 0..6
+    const maxHide = [0, 0, 1, 1, 2, 2, 3][diff];
     // Try layouts (and clue-cell placements) until we get a uniquely solvable board.
     let attempt = 0;
     while (attempt < 120) {
@@ -118,7 +141,10 @@
       while (parts.length < 5 && tries < 30);
       const rnd = Game.rng((seed ^ (0x51ed270b + attempt)) >>> 0);
       const cl = buildClues(parts, rnd);
-      if (countSolutions(cl, 2) === 1) { solRects = parts; clues = cl; rects = []; started = false; return; }
+      if (countSolutions(cl, 2) === 1) {
+        hideNumbers(cl, maxHide, Game.rng((seed ^ 0xabcdef) >>> 0));
+        solRects = parts; clues = cl; rects = []; started = false; return;
+      }
       attempt++;
     }
     // Fallback (extremely unlikely): keep last layout even if not proven unique.
@@ -141,7 +167,8 @@
       if (clue) {
         const box = document.createElement('div');
         box.className = 'clue';
-        box.innerHTML = `<span class="shape">${SHAPE_ICON[clue.shape]}</span><span class="area">${clue.area}</span>`;
+        const num = clue.hideNum ? '?' : clue.area;
+        box.innerHTML = `<span class="shape">${SHAPE_ICON[clue.shape]}</span><span class="area">${num}</span>`;
         cell.appendChild(box);
       }
       boardEl.appendChild(cell);
@@ -172,6 +199,12 @@
       boardEl.appendChild(el);
       rect.el = el;
     }
+    if (ghost) {
+      const g = document.createElement('div');
+      g.className = 'patch-rect ghost';
+      positionRectEl(g, ghost.r, ghost.c, ghost.w, ghost.h);
+      boardEl.appendChild(g);
+    }
   }
 
   // does rect contain exactly one clue and match it?
@@ -181,7 +214,7 @@
     if (inside.length !== 1) return 'err';
     const cl = inside[0];
     const area = rect.w * rect.h;
-    if (cl.area && area !== cl.area) return 'err';
+    if (!cl.hideNum && cl.area && area !== cl.area) return 'err';  // hidden-number clues don't fix area
     if (cl.shape !== 'any' && shapeOf(rect.w, rect.h) !== cl.shape) return 'err';
     return 'ok';
   }
@@ -231,6 +264,7 @@
     if (!rect) return;
     if (!started) { started = true; Game.startTimer(); }
 
+    ghost = null;                                // any real drawing clears a stale hint preview
     if (rect.w === 1 && rect.h === 1) {
       // single-cell tap: delete any rect covering it
       const hit = rectAt(rect.r, rect.c);
@@ -252,6 +286,48 @@
     return a.c < b.c + b.w && a.c + a.w > b.c && a.r < b.r + b.h && a.r + a.h > b.r;
   }
 
+  // ---- keyboard: arrows move a cursor; Enter anchors one corner then commits the
+  // rectangle to the opposite corner; Delete removes the rect under the cursor. ----
+  let curR = 0, curC = 0, anchor = null;
+  function paintCursor() {
+    boardEl.querySelectorAll('.cell.kb-cursor, .cell.kb-anchor').forEach(e => e.classList.remove('kb-cursor', 'kb-anchor'));
+    const el = boardEl.querySelector(`.cell[data-r="${curR}"][data-c="${curC}"]`);
+    if (el) el.classList.add('kb-cursor');
+    if (anchor) {
+      const a = boardEl.querySelector(`.cell[data-r="${anchor.r}"][data-c="${anchor.c}"]`);
+      if (a) a.classList.add('kb-anchor');
+    }
+  }
+  document.addEventListener('keydown', (e) => {
+    if (Game.isSolved()) return;
+    if (e.key === 'ArrowUp' && curR > 0) { curR--; paintCursor(); e.preventDefault(); }
+    else if (e.key === 'ArrowDown' && curR < N - 1) { curR++; paintCursor(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' && curC > 0) { curC--; paintCursor(); e.preventDefault(); }
+    else if (e.key === 'ArrowRight' && curC < N - 1) { curC++; paintCursor(); e.preventDefault(); }
+    else if (e.key === 'Enter' || e.key === ' ') {
+      if (!started) { started = true; Game.startTimer(); }
+      if (!anchor) { anchor = { r: curR, c: curC }; paintCursor(); }
+      else {
+        const r = Math.min(anchor.r, curR), c = Math.min(anchor.c, curC);
+        const h = Math.abs(anchor.r - curR) + 1, w = Math.abs(anchor.c - curC) + 1;
+        const rect = { r, c, w, h };
+        ghost = null; anchor = null;
+        Game.mark();
+        rects = rects.filter(rt => !overlap(rt, rect));
+        rects.push(rect);
+        redrawRects(); update(); paintCursor();
+      }
+      e.preventDefault();
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      if (anchor) { anchor = null; paintCursor(); }
+      else {
+        const hit = rectAt(curR, curC);
+        if (hit >= 0) { Game.mark(); rects.splice(hit, 1); redrawRects(); update(); paintCursor(); }
+      }
+      e.preventDefault();
+    } else if (e.key === 'Escape' && anchor) { anchor = null; paintCursor(); e.preventDefault(); }
+  });
+
   function update() {
     // status: coverage + validity
     const covered = new Array(N * N).fill(0);
@@ -272,22 +348,29 @@
     return true;
   }
 
+  // Two-stage hint: first tap outlines the next missing rectangle (a ghost you can
+  // still draw yourself); tap again to commit it. Mirrors LinkedIn's nudge-then-reveal.
   function hint() {
     if (Game.isSolved()) return;
     if (!started) { started = true; Game.startTimer(); }
-    // find a solution rect the player hasn't correctly placed; place it (clearing overlaps)
-    for (const s of solRects) {
-      const exists = rects.some(rt => rt.r === s.r && rt.c === s.c && rt.w === s.w && rt.h === s.h);
-      if (!exists) {
-        Game.mark();
-        rects = rects.filter(rt => !overlap(rt, s));
-        rects.push({ r: s.r, c: s.c, w: s.w, h: s.h });
-        redrawRects(); update(); return;
-      }
+    const missing = solRects.find(s =>
+      !rects.some(rt => rt.r === s.r && rt.c === s.c && rt.w === s.w && rt.h === s.h));
+    if (!missing) return;
+    if (ghost && ghost.r === missing.r && ghost.c === missing.c && ghost.w === missing.w && ghost.h === missing.h) {
+      // second tap on the same ghost → place it
+      Game.mark();
+      rects = rects.filter(rt => !overlap(rt, missing));
+      rects.push({ r: missing.r, c: missing.c, w: missing.w, h: missing.h });
+      ghost = null; redrawRects(); update();
+    } else {
+      // first tap → preview the outline
+      ghost = { r: missing.r, c: missing.c, w: missing.w, h: missing.h };
+      redrawRects();
+      Game.status('Hint: try a patch here — tap Hint again to place it.');
     }
   }
-  function reset() { rects = []; started = false; Game.timer.reset(); redrawRects(); Game.status(''); }
-  function newGame() { generate(Game.pickSeed()); render(); Game.status(''); }
+  function reset() { rects = []; ghost = null; started = false; Game.timer.reset(); redrawRects(); Game.status(''); }
+  function newGame() { ghost = null; anchor = null; curR = 0; curC = 0; generate(Game.pickSeed()); render(); paintCursor(); Game.status(''); }
 
   window.addEventListener('resize', () => requestAnimationFrame(redrawRects));
 
@@ -295,13 +378,16 @@
     id: 'patches', onNew: newGame, onHint: hint, onReset: reset,
     // strip the DOM `el` ref from each rect when snapshotting
     snapshot: () => rects.map(rt => ({ r: rt.r, c: rt.c, w: rt.w, h: rt.h })),
-    restore: (rs) => { rects = rs.map(rt => ({ r: rt.r, c: rt.c, w: rt.w, h: rt.h })); redrawRects(); update(); },
+    restore: (rs) => { ghost = null; rects = rs.map(rt => ({ r: rt.r, c: rt.c, w: rt.w, h: rt.h })); redrawRects(); update(); },
     help: [{ h: 'Rules', items: [
       'Split the whole grid into rectangles — no gaps, no overlaps.',
       'Every rectangle must contain exactly one clue.',
       'The number on a clue is the rectangle\'s area (its total cells).',
+      'A clue showing ? has no given size — work it out from its shape and the surrounding patches.',
       'The shape badge fixes the form: ⬛ square (w = h), ▭ wide (w &gt; h), ▯ tall (h &gt; w), ＊ any.',
-      'Drag across cells to draw a rectangle. Tap a single cell to delete its rectangle.'
+      'Drag across cells to draw a rectangle. Tap a single cell to delete its rectangle.',
+      'Stuck? Hint outlines a correct patch — tap Hint again to place it, or draw it yourself.',
+      'Keyboard: arrow keys move the cursor, Enter picks a corner then the opposite corner, Delete removes a patch.'
     ]}]
   });
 

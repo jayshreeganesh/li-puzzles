@@ -79,9 +79,16 @@
   }
 
   function generate(seed) {
+    Game.setSeed(seed);
     const rnd = Game.rng(seed);
     solution = emptyGrid();
     fillSolve(solution, rnd);
+
+    // Difficulty (Mon easiest → Sun hardest): easy days get more constraints and
+    // keep more givens; hard days get fewer of both.
+    const diff = Game.difficulty();               // 0..6
+    const consTarget = [10, 9, 9, 8, 7, 6, 6][diff];
+    const minGivens = [12, 10, 9, 8, 6, 5, 4][diff];
 
     // candidate constraints between all adjacent pairs
     const pairs = [];
@@ -91,24 +98,26 @@
     }
     Game.shuffle(pairs, rnd);
 
-    // pick a set of constraints (about 6-9)
     cons = [];
-    const target = 7 + Math.floor(rnd() * 3);
     for (const p of pairs) {
-      if (cons.length >= target) break;
+      if (cons.length >= consTarget) break;
       const a = solution[p.r1][p.c1], b = solution[p.r2][p.c2];
       cons.push({ ...p, type: a === b ? '=' : 'x' });
     }
 
-    // choose givens: start from full solution, remove cells while unique solution holds
+    // choose givens: start from full solution, remove cells while unique solution
+    // holds, but stop once we hit the difficulty's minimum-givens floor.
     const cells = [];
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) cells.push([r, c]);
     Game.shuffle(cells, rnd);
     const fixed = solution.map(row => row.slice());
+    let givenCount = SIZE * SIZE;
     for (const [r, c] of cells) {
+      if (givenCount <= minGivens) break;
       const saved = fixed[r][c];
       fixed[r][c] = 0;
       if (countSolutions(fixed, cons) !== 1) fixed[r][c] = saved; // keep it
+      else givenCount--;
     }
     given = fixed.map(row => row.map(v => v !== 0));
     state = fixed.map(row => row.slice());

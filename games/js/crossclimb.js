@@ -161,14 +161,35 @@
     begin(); Game.mark();
     const m = midMatches();
     if (!m) {
-      // fix order to canonical
-      midOrder = puzzle.ladder.slice();
-      render(); checkWin(); return;
+      // put ONE more rung into its correct place (matching the nearer ladder orientation)
+      const target = nearerLadder();
+      const wrong = midOrder.findIndex((w, i) => w !== target[i]);
+      if (wrong >= 0) {
+        const correct = target[wrong];
+        const from = midOrder.indexOf(correct);
+        [midOrder[wrong], midOrder[from]] = [midOrder[from], midOrder[wrong]];
+      }
+      selIdx = null; render(); checkWin(); return;
     }
     const wantTop = m === 'fwd' ? puzzle.top : puzzle.bottom;
     const wantBot = m === 'fwd' ? puzzle.bottom : puzzle.top;
-    if (topInput.join('') !== wantTop) { topInput = wantTop.split(''); active = 'top'; render(); checkWin(); return; }
-    if (botInput.join('') !== wantBot) { botInput = wantBot.split(''); active = 'bottom'; render(); checkWin(); return; }
+    // reveal ONE next letter of the top word, then the bottom word
+    if (topInput.join('') !== wantTop) { revealLetter(topInput, wantTop, 'top'); return; }
+    if (botInput.join('') !== wantBot) { revealLetter(botInput, wantBot, 'bottom'); return; }
+  }
+  // choose the ladder orientation the player is closer to, so hints don't fight their progress
+  function nearerLadder() {
+    const fwd = puzzle.ladder, rev = puzzle.ladder.slice().reverse();
+    const score = (t) => midOrder.reduce((n, w, i) => n + (w === t[i] ? 1 : 0), 0);
+    return score(rev) > score(fwd) ? rev : fwd;
+  }
+  function revealLetter(arr, want, which) {
+    active = which;
+    // fix the first wrong/blank slot to its correct letter
+    let k = arr.findIndex((ch, i) => ch !== want[i]);
+    if (k < 0) k = arr.findIndex(ch => !ch);
+    if (k >= 0) arr[k] = want[k];
+    render(); checkWin();
   }
   function reset() {
     const rnd = Game.rng(Game.randomSeed());
@@ -186,7 +207,8 @@
       'The five middle rungs are scrambled. Reorder them so each word differs from its neighbour by exactly one letter.',
       'Drag a rung up or down (mouse), or click two rungs to swap them (touch).',
       'Once the ladder is ordered, click the dashed top and bottom rows and type the bonus words from their clues.',
-      'Each bonus word is one letter different from the rung it touches. Solve both to finish.'
+      'Each bonus word is one letter different from the rung it touches. Solve both to finish.',
+      'Stuck? Hint fixes one rung at a time, then fills one bonus-word letter per tap.'
     ]}]
   });
 

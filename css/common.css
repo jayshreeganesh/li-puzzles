@@ -195,9 +195,21 @@ a:hover { text-decoration: underline; }
 }
 .stat .v { font-size: 22px; font-weight: 800; font-family: var(--mono); }
 .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 4px; }
+/* stats backup (export / import) footer */
+.stats-backup { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.stats-backup-label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+.stats-backup .btn-row { justify-content: center; }
+
+/* ---------- Share card modal ---------- */
+.card-modal { width: min(94vw, 460px); }
+.card-preview { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.card-preview canvas { display: block; }
 
 /* ---------- Confetti ---------- */
 .confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+
+/* keyboard cursor (grid games) */
+.kb-cursor { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 5; }
 
 /* utility */
 .hidden { display: none !important; }

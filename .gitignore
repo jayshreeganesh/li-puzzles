@@ -1,0 +1,14 @@
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+
+# Scratch / build artifacts
+commit_msg.txt
+patch.diff
+_*.js
+_*.html
+*.log
+
+# Dependencies (none currently — pure static app)
+node_modules/

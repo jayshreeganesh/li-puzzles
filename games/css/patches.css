@@ -33,3 +33,8 @@
 .patch-rect.ok    { border-color: var(--good);  background: rgba(46,204,113,.14); }
 .patch-rect.err   { border-color: var(--bad);   background: rgba(255,93,93,.14); }
 .patch-rect.plain { border-color: var(--accent);background: rgba(74,163,255,.12); }
+/* hint preview: dashed pulsing outline of the next correct patch */
+.patch-rect.ghost { border-style: dashed; border-color: var(--warn); background: rgba(245,196,81,.12); animation: patch-ghost 1s ease-in-out infinite; }
+@keyframes patch-ghost { 0%,100%{opacity:.55} 50%{opacity:1} }
+/* keyboard rectangle anchor (first corner picked) */
+.patches-board .cell.kb-anchor { outline: 3px solid var(--warn); outline-offset: -3px; z-index: 5; }

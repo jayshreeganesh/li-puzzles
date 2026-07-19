@@ -24,6 +24,8 @@
 }
 .wend-board .cell.tracing { background: var(--accent-2); color: #fff; }
 .wend-board .cell.solved  { color: #0c141d; }
+/* progressive hint: partially-revealed tile — dimmed & dashed vs a solved word */
+.wend-board .cell.hinted { color: #0c141d; opacity: .55; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
 .wend-legend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .wend-chip {
   display: flex; align-items: center; gap: 6px;

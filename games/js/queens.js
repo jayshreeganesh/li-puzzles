@@ -81,10 +81,13 @@
   }
 
   function generate(seed) {
+    Game.setSeed(seed);
     const rnd = Game.rng(seed);
+    // Board size scales with the weekday difficulty (Mon easiest → Sun hardest).
     // The chance a random layout is uniquely solvable falls off sharply with size,
-    // so prefer 7–8, and fall back to smaller boards if a seed can't reach uniqueness.
-    const startN = 7 + Math.floor(rnd() * 2); // 7..8
+    // so we start at the target size and fall back to smaller if a seed can't reach uniqueness.
+    const diff = Game.difficulty();            // 0..6
+    const startN = [5, 6, 6, 7, 7, 8, 8][diff];
     let attemptSeed = 1;
     for (let n = startN; n >= 5; n--) {
       const budget = n >= 8 ? 900 : n === 7 ? 500 : 200;
