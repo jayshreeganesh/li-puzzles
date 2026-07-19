@@ -2,6 +2,8 @@
 
 A collection of 8 brain-teasing puzzles and logic games, each with unique rules and mechanics.
 
+> 📖 **Detailed per-game documentation** lives in [docs/](./docs/README.md) — rules, controls, keyboard shortcuts, hints, difficulty scaling, and how each puzzle is generated.
+
 ## Games Overview
 
 ### 🪜 Crossclimb
