@@ -192,19 +192,23 @@
 
   // ---------- interaction ----------
   boardEl.addEventListener('click', (e) => {
+    if (Game.isSolved()) return;
     const cell = e.target.closest('.cell');
     if (!cell || cell.classList.contains('given')) return;
     if (!started) { started = true; Game.startTimer(); }
     const r = +cell.dataset.r, c = +cell.dataset.c;
+    Game.mark();
     state[r][c] = (state[r][c] + 1) % 3; // empty -> sun -> moon
     paint();
     if (checkWin()) Game.win('Balanced! ☀️🌙');
   });
 
   function hint() {
+    if (Game.isSolved()) return;
     for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
       if (state[r][c] !== solution[r][c]) {
         if (!started) { started = true; Game.startTimer(); }
+        Game.mark();
         state[r][c] = solution[r][c]; paint();
         if (checkWin()) Game.win('Balanced! ☀️🌙');
         return;
@@ -221,6 +225,8 @@
 
   Game.init({
     id: 'tango', onNew: newGame, onHint: hint, onReset: reset,
+    snapshot: () => state.map(row => row.slice()),
+    restore: (s) => { state = s.map(row => row.slice()); paint(); },
     help: [{ h: 'Rules', items: [
       'Fill every cell with a sun ☀️ or moon 🌙.',
       'No more than two of the same symbol may sit next to each other (no three in a row).',

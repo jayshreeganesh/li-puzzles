@@ -100,14 +100,16 @@
   }
 
   function doMove(from, to) {
+    if (Game.isSolved()) return;
     if (from == null || to == null || from === to) return;
-    begin();
+    begin(); Game.mark();
     const [item] = midOrder.splice(from, 1);
     midOrder.splice(to, 0, item);
     render(); checkWin();
   }
   function doSwap(a, b) {
-    begin();
+    if (Game.isSolved()) return;
+    begin(); Game.mark();
     [midOrder[a], midOrder[b]] = [midOrder[b], midOrder[a]];
     render(); checkWin();
   }
@@ -119,14 +121,14 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (!active) return;
+    if (Game.isSolved() || !active) return;
     const arr = active === 'top' ? topInput : botInput;
     if (/^[a-zA-Z]$/.test(e.key)) {
       const k = arr.findIndex(x => !x);
-      if (k >= 0) { arr[k] = e.key.toUpperCase(); begin(); render(); checkWin(); }
+      if (k >= 0) { begin(); Game.mark(); arr[k] = e.key.toUpperCase(); render(); checkWin(); }
     } else if (e.key === 'Backspace') {
       let k = arr.map(x => !!x).lastIndexOf(true);
-      if (k >= 0) { arr[k] = ''; render(); }
+      if (k >= 0) { Game.mark(); arr[k] = ''; render(); }
       e.preventDefault();
     }
   });
@@ -155,7 +157,8 @@
   }
 
   function hint() {
-    begin();
+    if (Game.isSolved()) return;
+    begin(); Game.mark();
     const m = midMatches();
     if (!m) {
       // fix order to canonical
@@ -177,6 +180,8 @@
 
   Game.init({
     id: 'crossclimb', onNew: newGame, onHint: hint, onReset: reset,
+    snapshot: () => ({ mid: midOrder.slice(), top: topInput.slice(), bot: botInput.slice(), active }),
+    restore: (s) => { midOrder = s.mid.slice(); topInput = s.top.slice(); botInput = s.bot.slice(); active = s.active; selIdx = null; render(); checkWin(); },
     help: [{ h: 'Rules', items: [
       'The five middle rungs are scrambled. Reorder them so each word differs from its neighbour by exactly one letter.',
       'Drag a rung up or down (mouse), or click two rungs to swap them (touch).',

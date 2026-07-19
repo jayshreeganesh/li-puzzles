@@ -128,10 +128,13 @@
   }
 
   function setValue(v) {
+    if (Game.isSolved()) return;
     if (!sel) return;
     const [r, c] = sel;
     if (given[r][c]) return;
+    if (state[r][c] === v) return;           // no-op; don't record an undo step
     if (!started) { started = true; Game.startTimer(); }
+    Game.mark();
     state[r][c] = v;
     paint();
     if (checkWin()) Game.win('Sudoku solved! 🔢');
@@ -177,6 +180,8 @@
 
   Game.init({
     id: 'sudoku', onNew: newGame, onHint: hint, onReset: reset,
+    snapshot: () => ({ s: state.map(row => row.slice()), sel }),
+    restore: (snap) => { state = snap.s.map(row => row.slice()); sel = snap.sel; paint(); },
     help: [{ h: 'Rules', items: [
       'Fill the 6×6 grid so every row, every column, and every 2×3 box contains 1–6 exactly once.',
       'Tap a cell, then tap a number (or use your keyboard 1–6).',

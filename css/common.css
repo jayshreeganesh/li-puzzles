@@ -117,8 +117,15 @@ a:hover { text-decoration: underline; }
 .modal {
   background: var(--panel); border: 1px solid var(--line-2);
   border-radius: 16px; padding: 26px 28px; width: min(92vw, 380px);
-  box-shadow: var(--shadow); text-align: center;
+  box-shadow: var(--shadow); text-align: center; position: relative;
 }
+.modal-close {
+  position: absolute; top: 10px; right: 12px;
+  width: 30px; height: 30px; border-radius: 8px;
+  background: transparent; border: 0; color: var(--muted);
+  font-size: 18px; line-height: 1; cursor: pointer; transition: .12s;
+}
+.modal-close:hover { background: var(--panel-2); color: var(--text); }
 .modal h2 { margin: 0 0 6px; font-size: 24px; }
 .modal p  { margin: 6px 0; color: var(--muted); }
 .modal .big-time { font-family: var(--mono); font-size: 30px; color: var(--accent); margin: 10px 0 16px; }

@@ -56,12 +56,55 @@
     return reg;
   }
 
+  // Count valid queen placements for a given region layout, capped at `cap`.
+  // Rules: exactly one queen per row, per column, and per region; none adjacent (king move).
+  function countSolutions(n, reg, cap) {
+    const colUsed = new Array(n).fill(false);
+    const regUsed = {};
+    const placed = [];     // placed[r] = col chosen in row r
+    let count = 0;
+    (function place(r) {
+      if (count >= cap) return;
+      if (r === n) { count++; return; }
+      for (let c = 0; c < n; c++) {
+        if (colUsed[c]) continue;
+        const g = reg[r][c];
+        if (regUsed[g]) continue;
+        if (r > 0 && Math.abs(placed[r - 1] - c) <= 1) continue; // king-adjacency with previous row
+        colUsed[c] = true; regUsed[g] = true; placed[r] = c;
+        place(r + 1);
+        colUsed[c] = false; regUsed[g] = false;
+        if (count >= cap) return;
+      }
+    })(0);
+    return count;
+  }
+
   function generate(seed) {
     const rnd = Game.rng(seed);
-    N = 7 + Math.floor(rnd() * 3); // 7..9
+    // The chance a random layout is uniquely solvable falls off sharply with size,
+    // so prefer 7–8, and fall back to smaller boards if a seed can't reach uniqueness.
+    const startN = 7 + Math.floor(rnd() * 2); // 7..8
+    let attemptSeed = 1;
+    for (let n = startN; n >= 5; n--) {
+      const budget = n >= 8 ? 900 : n === 7 ? 500 : 200;
+      for (let a = 0; a < budget; a++) {
+        const ar = Game.rng((seed + 0x9e37 * (attemptSeed++)) >>> 0);
+        const perm = genPermutation(n, ar);
+        if (!perm) continue;
+        const reg = growRegions(n, perm, ar);
+        if (countSolutions(n, reg, 2) === 1) {
+          N = n; solution = perm; regions = reg;
+          state = Array.from({ length: N }, () => new Array(N).fill(0));
+          started = false;
+          return;
+        }
+      }
+    }
+    // Fallback (practically never hit): a valid but possibly non-unique board.
+    N = 5;
     let perm = null, tries = 0;
     while (!perm && tries++ < 200) perm = genPermutation(N, Game.rng((seed + tries) >>> 0));
-    if (!perm) { perm = genPermutation(N, Game.rng((seed + 999) >>> 0)); }
     solution = perm;
     regions = growRegions(N, perm, rnd);
     state = Array.from({ length: N }, () => new Array(N).fill(0));
@@ -129,25 +172,26 @@
 
   // ---- interaction ----
   boardEl.addEventListener('click', (e) => {
+    if (Game.isSolved()) return;
     const cell = e.target.closest('.cell');
     if (!cell) return;
     if (!started) { started = true; Game.startTimer(); }
     const r = +cell.dataset.r, c = +cell.dataset.c;
+    Game.mark();
     state[r][c] = (state[r][c] + 1) % 3;
     paint();
     if (checkWin()) { Game.win('All queens placed! 👑'); }
-    else {
-      const placed = boardEl.querySelectorAll('.mark').length; // rough
-      Game.status('');
-    }
+    else Game.status('');
   });
 
   function hint() {
+    if (Game.isSolved()) return;
     // reveal one correct queen not yet placed
     for (let r = 0; r < N; r++) {
       const c = solution[r];
       if (state[r][c] !== 2) {
         if (!started) { started = true; Game.startTimer(); }
+        Game.mark();
         state[r][c] = 2;
         paint();
         if (checkWin()) Game.win('All queens placed! 👑');
@@ -168,6 +212,8 @@
     onNew: newGame,
     onHint: hint,
     onReset: reset,
+    snapshot: () => state.map(row => row.slice()),
+    restore: (s) => { state = s.map(row => row.slice()); paint(); Game.status(''); },
     help: [{
       h: 'Rules', items: [
         'Place exactly one 👑 in every row, every column, and every colored region.',

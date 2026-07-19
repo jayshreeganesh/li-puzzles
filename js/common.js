@@ -155,7 +155,11 @@
     mode: 'daily',
     _onNew: null,
     _bestEl: null,
-    _lastWin: null,   // {ms, streak, wasDaily}
+    _lastWin: null,   // {ms, streak, wasDaily, isBest, message}
+    _solved: false,
+    _undo: [],        // stack of snapshots (JSON strings)
+    _snapshot: null,  // game-supplied () => stateObject
+    _restore: null,   // game-supplied (stateObject) => void
 
     init(opts) {
       this.id = opts.id;
@@ -168,13 +172,19 @@
       this.renderBest();
 
       this._onNew = opts.onNew;
+      this._snapshot = opts.snapshot || null;
+      this._restore = opts.restore || null;
       const btnNew = document.getElementById('btn-new');
       const btnHint = document.getElementById('btn-hint');
       const btnReset = document.getElementById('btn-reset');
       const btnHelp = document.getElementById('btn-help');
       if (btnNew && opts.onNew) btnNew.addEventListener('click', () => { this.newGame(); });
       if (btnHint) { opts.onHint ? btnHint.addEventListener('click', opts.onHint) : btnHint.classList.add('hidden'); }
-      if (btnReset) { opts.onReset ? btnReset.addEventListener('click', opts.onReset) : btnReset.classList.add('hidden'); }
+      if (btnReset) {
+        if (opts.onReset) btnReset.addEventListener('click', () => { this.clearUndo(); opts.onReset(); });
+        else btnReset.classList.add('hidden');
+      }
+      this._injectUndo(btnHint || btnReset || btnNew, opts);
 
       // Help drawer
       const help = document.querySelector('.help');
@@ -193,6 +203,51 @@
       const mHub = document.getElementById('modal-hub');
       if (mNew) mNew.addEventListener('click', () => { this.hideWin(); this.newGame(); });
       if (mHub) mHub.addEventListener('click', () => { location.href = '../index.html'; });
+
+      this._setupResultsModal();
+    },
+
+    /* Add a ✕ close, backdrop-dismiss, and a 'View board' button to the win modal,
+       plus a 'Results' toolbar button to reopen it — so solvers can inspect the
+       finished puzzle and return to the results at will (LinkedIn-style). */
+    _setupResultsModal() {
+      const modal = document.querySelector('.modal-backdrop');
+      if (modal && !modal.dataset.wired) {
+        modal.dataset.wired = '1';
+        const box = modal.querySelector('.modal');
+        // close (✕)
+        const close = document.createElement('button');
+        close.className = 'modal-close'; close.id = 'modal-close';
+        close.setAttribute('aria-label', 'Close');
+        close.innerHTML = '✕';
+        close.addEventListener('click', () => this.hideWin());
+        box.insertBefore(close, box.firstChild);
+        // "View board" button inside the modal
+        const row = box.querySelector('.btn-row');
+        if (row && !document.getElementById('modal-view')) {
+          const view = document.createElement('button');
+          view.className = 'btn ghost'; view.id = 'modal-view'; view.textContent = 'View board';
+          view.addEventListener('click', () => this.hideWin());
+          row.appendChild(view);
+        }
+        // click on backdrop (outside the box) dismisses
+        modal.addEventListener('click', (e) => { if (e.target === modal) this.hideWin(); });
+        // Esc closes
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.hideWin(); });
+      }
+
+      // Toolbar "Results" reopen button (hidden until solved)
+      const toolbar = document.querySelector('.toolbar');
+      if (toolbar && !this._resultsBtn) {
+        const btn = document.createElement('button');
+        btn.className = 'btn hidden'; btn.id = 'btn-results'; btn.textContent = '🏆 Results';
+        btn.addEventListener('click', () => { this._renderResults(); this.showWin(); });
+        // sit next to New puzzle
+        const newBtn = document.getElementById('btn-new');
+        if (newBtn && newBtn.nextSibling) toolbar.insertBefore(btn, newBtn.nextSibling);
+        else toolbar.appendChild(btn);
+        this._resultsBtn = btn;
+      }
     },
 
     /* --- inject mode toggle, stats & mute buttons into the toolbar --- */
@@ -234,6 +289,40 @@
       if (btnNew) btnNew.textContent = this.mode === 'daily' ? "Today's puzzle" : 'New puzzle';
     },
 
+    /* --- Undo button + stack --- */
+    _injectUndo(anchor, opts) {
+      const toolbar = document.querySelector('.toolbar');
+      if (!toolbar || this._undoBtn) return;
+      const btn = document.createElement('button');
+      btn.className = 'btn'; btn.id = 'btn-undo'; btn.textContent = '↶ Undo';
+      // place Undo right before Hint (or before Reset) so it sits with the play controls
+      const before = document.getElementById('btn-hint') || document.getElementById('btn-reset');
+      if (before) toolbar.insertBefore(btn, before); else toolbar.appendChild(btn);
+      btn.addEventListener('click', () => this.undo());
+      this._undoBtn = btn;
+      // games that support undo must provide snapshot/restore; otherwise hide it
+      if (!opts.snapshot || !opts.restore) btn.classList.add('hidden');
+      this._refreshUndoBtn();
+    },
+    _refreshUndoBtn() {
+      if (this._undoBtn) this._undoBtn.disabled = this._solved || this._undo.length === 0;
+    },
+    /* Call BEFORE mutating game state in response to a user move. */
+    mark() {
+      if (!this._snapshot || this._solved) return;
+      try { this._undo.push(JSON.stringify(this._snapshot())); } catch (e) { /* ignore */ }
+      if (this._undo.length > 300) this._undo.shift();
+      this._refreshUndoBtn();
+    },
+    undo() {
+      if (this._solved || !this._undo.length || !this._restore) return;
+      const snap = this._undo.pop();
+      try { this._restore(JSON.parse(snap)); } catch (e) { /* ignore */ }
+      this._refreshUndoBtn();
+    },
+    clearUndo() { this._undo = []; this._refreshUndoBtn(); },
+    isSolved() { return this._solved; },
+
     /* --- pick the seed for the next puzzle based on mode --- */
     pickSeed() {
       if (this.mode === 'daily') return hashStr(this.id + '|' + todayStr());
@@ -244,6 +333,10 @@
     newGame() {
       this.timer.reset();
       this.hideWin();
+      this._solved = false;
+      this._lastWin = null;
+      this.clearUndo();
+      this._refreshResultsBtn();
       const st = getStats(this.id); st.played++; setStats(this.id, st);
       if (this._onNew) this._onNew();
     },
@@ -258,13 +351,13 @@
 
     /* Call on solve. Stops timer, records stats/streak, shows win modal + FX. */
     win(message) {
+      if (this._solved) return;             // ignore double-fire
       const ms = this.timer.stop() || this.timer.elapsed;
       const st = getStats(this.id);
       st.wins++;
       const isBest = (st.best == null || ms < st.best);
       if (isBest) st.best = ms;
 
-      let streakMsg = '';
       const wasDaily = this.mode === 'daily';
       if (wasDaily) {
         const today = todayStr();
@@ -274,28 +367,47 @@
           st.lastDaily = today;
           if (st.dailyStreak > (st.dailyMax || 0)) st.dailyMax = st.dailyStreak;
         }
-        streakMsg = '🔥 ' + st.dailyStreak + ' day streak';
       }
       setStats(this.id, st);
-      this._lastWin = { ms, streak: st.dailyStreak, wasDaily };
-      this.renderBest();
 
-      const modal = document.querySelector('.modal-backdrop');
-      if (modal) {
-        modal.querySelector('.big-time').textContent = this.timer.fmt(ms);
-        const sub = modal.querySelector('.win-sub');
-        if (sub) {
-          const base = message || (isBest ? 'New best time! 🎉' : 'Nicely done.');
-          sub.innerHTML = base + (streakMsg ? '<br><span class="streak">' + streakMsg + '</span>' : '');
-        }
-        modal.classList.add('show');
-      }
+      this._solved = true;
+      this._lastWin = { ms, streak: st.dailyStreak, wasDaily, isBest, message };
+      this.renderBest();
+      this.clearUndo();               // no undo after solving (matches LinkedIn)
+      this._refreshUndoBtn();
+      this._refreshResultsBtn();
+
+      this._renderResults();
+      this.showWin();
       burstConfetti();
       playChime();
+    },
+
+    /* Populate the win modal from the stored result (reusable for reopen). */
+    _renderResults() {
+      const w = this._lastWin;
+      if (!w) return;
+      const modal = document.querySelector('.modal-backdrop');
+      if (!modal) return;
+      modal.querySelector('.big-time').textContent = this.timer.fmt(w.ms);
+      const sub = modal.querySelector('.win-sub');
+      if (sub) {
+        const streakMsg = w.wasDaily ? '🔥 ' + w.streak + ' day streak' : '';
+        const base = w.message || (w.isBest ? 'New best time! 🎉' : 'Nicely done.');
+        sub.innerHTML = base + (streakMsg ? '<br><span class="streak">' + streakMsg + '</span>' : '');
+      }
+    },
+    showWin() {
+      const modal = document.querySelector('.modal-backdrop');
+      if (modal) modal.classList.add('show');
     },
     hideWin() {
       const modal = document.querySelector('.modal-backdrop');
       if (modal) modal.classList.remove('show');
+    },
+    /* Show/hide the "View results" button depending on whether the puzzle is solved. */
+    _refreshResultsBtn() {
+      if (this._resultsBtn) this._resultsBtn.classList.toggle('hidden', !this._solved);
     },
 
     /* --- share --- */

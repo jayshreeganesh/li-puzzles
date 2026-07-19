@@ -41,23 +41,91 @@
   }
   const SHAPE_ICON = { square: '⬛', wide: '▭', tall: '▯', any: '＊' };
 
-  function generate(seed) {
-    N = 6;
-    let parts;
-    let tries = 0;
-    do { parts = splitGrid((seed + tries++) >>> 0); }
-    while (parts.length < 5 && tries < 30); // ensure a few patches
-    solRects = parts;
-    const rnd = Game.rng((seed ^ 0x51ed270b) >>> 0);
-    clues = parts.map(p => {
-      // clue cell = random cell inside the rectangle
+  // All rectangles matching a clue: contain the clue cell, match area & shape,
+  // stay in bounds, and enclose no OTHER clue cell.
+  function candidateRects(clue, allClues) {
+    const out = [];
+    for (let h = 1; h <= N; h++) {
+      if (clue.area % h !== 0) continue;
+      const w = clue.area / h;
+      if (w > N || h > N) continue;
+      if (clue.shape !== 'any' && shapeOf(w, h) !== clue.shape) continue;
+      // top-left can range so the rect still covers (clue.r, clue.c)
+      for (let r = Math.max(0, clue.r - h + 1); r <= clue.r && r + h <= N; r++) {
+        for (let c = Math.max(0, clue.c - w + 1); c <= clue.c && c + w <= N; c++) {
+          // reject if any other clue falls inside
+          let ok = true;
+          for (const o of allClues) {
+            if (o === clue) continue;
+            if (o.r >= r && o.r < r + h && o.c >= c && o.c < c + w) { ok = false; break; }
+          }
+          if (ok) out.push({ r, c, w, h });
+        }
+      }
+    }
+    return out;
+  }
+
+  // Count distinct exact-cover tilings for the clue set, capped at `cap`.
+  function countSolutions(clueSet, cap) {
+    const cand = clueSet.map(cl => candidateRects(cl, clueSet));
+    if (cand.some(list => list.length === 0)) return 0;
+    const cover = new Array(N * N).fill(-1); // cell -> clue index covering it
+    const usedClue = new Array(clueSet.length).fill(false);
+    let count = 0;
+    const fits = (rt) => {
+      for (let r = rt.r; r < rt.r + rt.h; r++) for (let c = rt.c; c < rt.c + rt.w; c++) if (cover[idx(r, c)] !== -1) return false;
+      return true;
+    };
+    const mark = (rt, v) => { for (let r = rt.r; r < rt.r + rt.h; r++) for (let c = rt.c; c < rt.c + rt.w; c++) cover[idx(r, c)] = v; };
+    (function solve(firstCell) {
+      if (count >= cap) return;
+      let cell = -1;
+      for (let i = firstCell; i < N * N; i++) if (cover[i] === -1) { cell = i; break; }
+      if (cell === -1) { count++; return; }
+      const cr = Math.floor(cell / N), cc = cell % N;
+      // the clue whose rectangle covers this cell must be one whose candidate includes it
+      for (let ci = 0; ci < clueSet.length; ci++) {
+        if (usedClue[ci]) continue;
+        for (const rt of cand[ci]) {
+          if (rt.r <= cr && cr < rt.r + rt.h && rt.c <= cc && cc < rt.c + rt.w && fits(rt)) {
+            usedClue[ci] = true; mark(rt, ci);
+            solve(cell + 1);
+            mark(rt, -1); usedClue[ci] = false;
+            if (count >= cap) return;
+          }
+        }
+      }
+    })(0);
+    return count;
+  }
+
+  function buildClues(parts, rnd) {
+    return parts.map(p => {
       const cr = p.r + Math.floor(rnd() * p.h);
       const cc = p.c + Math.floor(rnd() * p.w);
-      const shape = shapeOf(p.w, p.h);
-      // occasionally hide the number (only when shape alone + area from grid still solvable is risky,
-      // so keep numbers for reliability; hide only for 'square' where area is implied by shape+context rarely)
-      return { r: cr, c: cc, area: p.w * p.h, shape };
+      return { r: cr, c: cc, area: p.w * p.h, shape: shapeOf(p.w, p.h) };
     });
+  }
+
+  function generate(seed) {
+    N = 6;
+    // Try layouts (and clue-cell placements) until we get a uniquely solvable board.
+    let attempt = 0;
+    while (attempt < 120) {
+      let parts, tries = 0;
+      do { parts = splitGrid((seed + attempt * 101 + tries++) >>> 0); }
+      while (parts.length < 5 && tries < 30);
+      const rnd = Game.rng((seed ^ (0x51ed270b + attempt)) >>> 0);
+      const cl = buildClues(parts, rnd);
+      if (countSolutions(cl, 2) === 1) { solRects = parts; clues = cl; rects = []; started = false; return; }
+      attempt++;
+    }
+    // Fallback (extremely unlikely): keep last layout even if not proven unique.
+    let parts, tries = 0;
+    do { parts = splitGrid((seed + tries++) >>> 0); } while (parts.length < 5 && tries < 30);
+    solRects = parts;
+    clues = buildClues(parts, Game.rng((seed ^ 0x51ed270b) >>> 0));
     rects = []; started = false;
   }
 
@@ -131,6 +199,7 @@
   }
 
   boardEl.addEventListener('pointerdown', (e) => {
+    if (Game.isSolved()) return;
     const cell = cellFromPoint(e.clientX, e.clientY);
     if (!cell) return;
     boardEl.setPointerCapture(e.pointerId);
@@ -165,8 +234,10 @@
     if (rect.w === 1 && rect.h === 1) {
       // single-cell tap: delete any rect covering it
       const hit = rectAt(rect.r, rect.c);
-      if (hit >= 0) { rects.splice(hit, 1); redrawRects(); update(); return; }
+      if (hit >= 0) { Game.mark(); rects.splice(hit, 1); redrawRects(); update(); return; }
+      return;                                    // empty tap: nothing to undo
     }
+    Game.mark();
     // remove any existing rects overlapping the new one (replace)
     rects = rects.filter(rt => !overlap(rt, rect));
     rects.push(rect);
@@ -202,11 +273,13 @@
   }
 
   function hint() {
+    if (Game.isSolved()) return;
     if (!started) { started = true; Game.startTimer(); }
     // find a solution rect the player hasn't correctly placed; place it (clearing overlaps)
     for (const s of solRects) {
       const exists = rects.some(rt => rt.r === s.r && rt.c === s.c && rt.w === s.w && rt.h === s.h);
       if (!exists) {
+        Game.mark();
         rects = rects.filter(rt => !overlap(rt, s));
         rects.push({ r: s.r, c: s.c, w: s.w, h: s.h });
         redrawRects(); update(); return;
@@ -220,6 +293,9 @@
 
   Game.init({
     id: 'patches', onNew: newGame, onHint: hint, onReset: reset,
+    // strip the DOM `el` ref from each rect when snapshotting
+    snapshot: () => rects.map(rt => ({ r: rt.r, c: rt.c, w: rt.w, h: rt.h })),
+    restore: (rs) => { rects = rs.map(rt => ({ r: rt.r, c: rt.c, w: rt.w, h: rt.h })); redrawRects(); update(); },
     help: [{ h: 'Rules', items: [
       'Split the whole grid into rectangles — no gaps, no overlaps.',
       'Every rectangle must contain exactly one clue.',

@@ -150,6 +150,7 @@
     const rev = str.split('').reverse().join('');
     const match = words.find(w => !w.solved && (w.word === str || w.word === rev));
     if (match) {
+      Game.mark();
       match.solved = true;
       Game.status('Found ' + match.word + '!', 'good');
       tracePath = []; paint(); renderLegend();
@@ -161,6 +162,7 @@
   }
 
   boardEl.addEventListener('pointerdown', (e) => {
+    if (Game.isSolved()) return;
     const i = cellFromPoint(e.clientX, e.clientY);
     if (i == null) return;
     boardEl.setPointerCapture(e.pointerId);
@@ -175,10 +177,12 @@
   boardEl.addEventListener('pointercancel', endTrace);
 
   function hint() {
+    if (Game.isSolved()) return;
     // solve the shortest unsolved word
     const target = words.filter(w => !w.solved).sort((a, b) => a.word.length - b.word.length)[0];
     if (!target) return;
     if (!started) { started = true; Game.startTimer(); }
+    Game.mark();
     target.solved = true; tracePath = []; paint(); renderLegend();
     Game.status('Revealed ' + target.word, 'good');
     if (words.every(w => w.solved)) Game.win('Every tile used! 🐍');
@@ -192,6 +196,8 @@
 
   Game.init({
     id: 'wend', onNew: newGame, onHint: hint, onReset: reset,
+    snapshot: () => words.map(w => w.solved),
+    restore: (s) => { words.forEach((w, i) => w.solved = s[i]); tracePath = []; paint(); renderLegend(); Game.status(''); },
     help: [{ h: 'Rules', items: [
       'Four words are hidden in the grid — of length 3, 4, 5 and 6 (18 tiles total).',
       'Trace a word by dragging between neighbouring tiles (up/down/left/right — no diagonals). Paths may bend.',

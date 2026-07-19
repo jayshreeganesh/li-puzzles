@@ -42,6 +42,49 @@
     return dfs(start) ? pathArr : null;
   }
 
+  function neighborsOf(cell) {
+    const [r, c] = rc(cell); const out = [];
+    if (r > 0) out.push(idx(r - 1, c));
+    if (r < N - 1) out.push(idx(r + 1, c));
+    if (c > 0) out.push(idx(r, c - 1));
+    if (c < N - 1) out.push(idx(r, c + 1));
+    return out;
+  }
+
+  // Count valid solutions (Hamiltonian paths from #1, hitting numbers in order,
+  // ending on the max number, not crossing walls), capped at `cap`.
+  // Uses a step budget: if exceeded, returns {count, capped:true} so the caller
+  // can treat "unknown" as "keep constraining" without freezing the browser.
+  function countSolutions(cap) {
+    const total = N * N;
+    let start = -1;
+    for (const k in numberAt) if (numberAt[k] === 1) start = +k;
+    const maxN = maxNumber();
+    const visited = new Array(total).fill(false);
+    let count = 0, steps = 0;
+    const BUDGET = 400000;
+    let budgetHit = false;
+    (function dfs(cell, hits, depth) {
+      if (count >= cap || budgetHit) return;
+      if (++steps > BUDGET) { budgetHit = true; return; }
+      visited[cell] = true;
+      const nh = numberAt[cell] ? hits + 1 : hits;
+      if (depth === total) {
+        if (numberAt[cell] === maxN) count++;
+        visited[cell] = false; return;
+      }
+      for (const n of neighborsOf(cell)) {
+        if (visited[n]) continue;
+        if (walls.has(edgeKey(cell, n))) continue;
+        if (numberAt[n] && numberAt[n] !== nh + 1) continue;
+        dfs(n, nh, depth + 1);
+        if (count >= cap || budgetHit) break;
+      }
+      visited[cell] = false;
+    })(start, 0, 1);
+    return { count, capped: budgetHit };
+  }
+
   function generate(seed) {
     N = 6;
     let sol = null, t = 0;
@@ -55,10 +98,10 @@
     const positions = new Set([0, order.length - 1]);
     const rnd = Game.rng((seed ^ 0x9e3779b9) >>> 0);
     while (positions.size < K) positions.add(1 + Math.floor(rnd() * (order.length - 2)));
-    const sorted = [...positions].sort((a, b) => a - b);
-    sorted.forEach((pos, i) => { numberAt[order[pos]] = i + 1; });
+    let numPositions = [...positions].sort((a, b) => a - b);
+    numPositions.forEach((pos, i) => { numberAt[order[pos]] = i + 1; });
 
-    // walls: add a few on edges NOT used by the solution path
+    // candidate walls = edges NOT used by the solution path
     const solEdges = new Set();
     for (let i = 0; i + 1 < order.length; i++) solEdges.add(edgeKey(order[i], order[i + 1]));
     const candidates = [];
@@ -68,6 +111,39 @@
     }
     Game.shuffle(candidates, rnd);
     walls = new Set(candidates.slice(0, 4 + Math.floor(rnd() * 4)));
+    let wallPtr = walls.size;
+
+    const addCheckpoint = () => {
+      // add a checkpoint at an unnumbered solution cell to pin the path down
+      const freePos = [];
+      for (let p = 1; p < order.length - 1; p++) if (!numberAt[order[p]]) freePos.push(p);
+      if (!freePos.length) return false;
+      numPositions.push(freePos[Math.floor(rnd() * freePos.length)]);
+      numPositions = [...new Set(numPositions)].sort((a, b) => a - b);
+      numberAt = {};
+      numPositions.forEach((pos, i) => { numberAt[order[pos]] = i + 1; });
+      return true;
+    };
+
+    // Augment until the puzzle has a PROVABLY unique solution. Two failure modes:
+    //  - count === 2: genuinely ambiguous → add a wall to cut the alternate path.
+    //  - capped: too branchy for the counter to finish → add a checkpoint, which
+    //    shrinks the search space far more than a wall, so the count can complete.
+    let guard = 0;
+    while (guard++ < 120) {
+      const res = countSolutions(2);
+      if (res.count === 1 && !res.capped) break;           // proven unique — done
+      if (res.capped) {                                    // couldn't confirm: pin the path harder
+        if (!addCheckpoint() && wallPtr < candidates.length) walls.add(candidates[wallPtr++]);
+        continue;
+      }
+      if (res.count === 0) break;                          // shouldn't happen; solution path is valid
+      if (wallPtr < candidates.length) {
+        walls.add(candidates[wallPtr++]);                  // constrain with another wall
+      } else if (!addCheckpoint()) {
+        break;
+      }
+    }
 
     path = []; started = false; drawing = false;
   }
@@ -160,8 +236,10 @@
   }
 
   boardEl.addEventListener('pointerdown', (e) => {
+    if (Game.isSolved()) return;
     const i = cellFromPoint(e.clientX, e.clientY);
     if (i == null) return;
+    Game.mark();                 // one undo step per drag gesture
     drawing = true;
     boardEl.setPointerCapture(e.pointerId);
     // clicking on an existing path cell truncates to it; else try to start/extend
@@ -183,6 +261,8 @@
   window.addEventListener('resize', () => requestAnimationFrame(drawPath));
 
   function hint() {
+    if (Game.isSolved()) return;
+    Game.mark();
     // extend the path one correct step from current progress
     begin();
     // find how far current path matches solution prefix
@@ -201,6 +281,8 @@
 
   Game.init({
     id: 'zip', onNew: newGame, onHint: hint, onReset: reset,
+    snapshot: () => path.slice(),
+    restore: (p) => { path = p.slice(); drawPath(); },
     help: [{ h: 'Rules', items: [
       'Draw one continuous path that fills every cell in the grid.',
       'The path must pass through the numbered circles in order: 1 → 2 → 3 …',
