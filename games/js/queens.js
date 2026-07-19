@@ -161,7 +161,7 @@
     started = false; Game.timer.reset(); paint(); Game.status('');
   }
 
-  function newGame() { generate(Game.randomSeed()); render(); }
+  function newGame() { generate(Game.pickSeed()); render(); }
 
   Game.init({
     id: 'queens',

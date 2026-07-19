@@ -161,6 +161,37 @@ a:hover { text-decoration: underline; }
   background: var(--panel-2); color: var(--muted); border: 1px solid var(--line);
 }
 
+/* ---------- Segmented Daily/Free toggle ---------- */
+.seg {
+  display: inline-flex; background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 3px; gap: 3px;
+}
+.seg button {
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  color: var(--muted); background: transparent; border: 0; cursor: pointer;
+  padding: 6px 12px; border-radius: 8px; transition: .12s;
+}
+.seg button.on { background: var(--accent-2); color: #fff; }
+.seg button:not(.on):hover { color: var(--text); }
+
+/* ---------- Streak text in win modal ---------- */
+.modal .streak { color: var(--warn); font-weight: 700; font-size: 15px; }
+
+/* ---------- Stats modal grid ---------- */
+.stat-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  margin: 14px 0 6px;
+}
+.stat {
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 12px 6px;
+}
+.stat .v { font-size: 22px; font-weight: 800; font-family: var(--mono); }
+.stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 4px; }
+
+/* ---------- Confetti ---------- */
+.confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+
 /* utility */
 .hidden { display: none !important; }
 .center { text-align: center; }

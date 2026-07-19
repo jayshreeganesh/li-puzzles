@@ -85,7 +85,7 @@
     inputEl.value = ''; inputEl.disabled = false; guessBtn.disabled = false;
     Game.timer.reset(); render(); Game.status('');
   }
-  function newGame() { load(Game.randomSeed()); render(); Game.status(''); }
+  function newGame() { load(Game.pickSeed()); render(); Game.status(''); }
 
   Game.init({
     id: 'pinpoint', onNew: newGame, onHint: hint, onReset: reset,

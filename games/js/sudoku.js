@@ -173,7 +173,7 @@
     state = given.map((row, r) => row.map((g, c) => g ? solution[r][c] : 0));
     started = false; sel = null; Game.timer.reset(); paint();
   }
-  function newGame() { generate(Game.randomSeed()); render(); }
+  function newGame() { generate(Game.pickSeed()); render(); }
 
   Game.init({
     id: 'sudoku', onNew: newGame, onHint: hint, onReset: reset,

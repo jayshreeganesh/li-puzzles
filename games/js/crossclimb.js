@@ -173,7 +173,7 @@
     topInput = new Array(len).fill(''); botInput = new Array(len).fill('');
     active = null; selIdx = null; started = false; Game.timer.reset(); render();
   }
-  function newGame() { load(Game.randomSeed()); render(); Game.status(''); }
+  function newGame() { load(Game.pickSeed()); render(); Game.status(''); }
 
   Game.init({
     id: 'crossclimb', onNew: newGame, onHint: hint, onReset: reset,

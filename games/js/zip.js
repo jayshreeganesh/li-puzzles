@@ -197,7 +197,7 @@
     drawPath(); checkWin();
   }
   function reset() { path = []; started = false; Game.timer.reset(); drawPath(); }
-  function newGame() { generate(Game.randomSeed()); render(); }
+  function newGame() { generate(Game.pickSeed()); render(); }
 
   Game.init({
     id: 'zip', onNew: newGame, onHint: hint, onReset: reset,

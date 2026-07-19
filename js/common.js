@@ -1,6 +1,8 @@
 /* ============================================================
    LI Puzzles — shared game shell
    Exposes a global `Game` object used by every game page.
+   Features: seeded RNG, timer, daily/free mode, stats & streaks,
+             share strings, win confetti + sound.
    ============================================================ */
 (function () {
   'use strict';
@@ -16,6 +18,19 @@
     };
   }
   function randomSeed() { return (Math.floor(Math.random() * 0xffffffff)) >>> 0; }
+  function hashStr(s) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function yesterdayStr() {
+    const d = new Date(); d.setDate(d.getDate() - 1);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
 
   // ---------- Timer ----------
   function Timer(el) {
@@ -45,29 +60,107 @@
     this.stop(); this.elapsed = 0; if (this.el) this.el.textContent = '00:00';
   };
 
-  // ---------- Best-time storage ----------
-  function bestKey(id) { return 'lipuz.best.' + id; }
-  function getBest(id) {
-    const v = localStorage.getItem(bestKey(id));
-    return v ? parseInt(v, 10) : null;
+  // ---------- Stats storage ----------
+  function statsKey(id) { return 'lipuz.stats.' + id; }
+  function getStats(id) {
+    try {
+      const raw = localStorage.getItem(statsKey(id));
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* ignore */ }
+    return { played: 0, wins: 0, best: null, dailyStreak: 0, dailyMax: 0, lastDaily: null };
   }
-  function saveBest(id, ms) {
-    const cur = getBest(id);
-    if (cur == null || ms < cur) { localStorage.setItem(bestKey(id), String(ms)); return true; }
-    return false;
+  function setStats(id, s) { localStorage.setItem(statsKey(id), JSON.stringify(s)); }
+
+  // ---------- global prefs ----------
+  function getMode() { return localStorage.getItem('lipuz.mode') || 'daily'; }
+  function setMode(m) { localStorage.setItem('lipuz.mode', m); }
+  function isMuted() { return localStorage.getItem('lipuz.mute') === '1'; }
+  function setMuted(v) { localStorage.setItem('lipuz.mute', v ? '1' : '0'); }
+
+  // ---------- Win effects: confetti + sound ----------
+  let confettiCanvas = null, confettiCtx = null, confettiParticles = [], confettiRaf = null;
+  function ensureConfetti() {
+    if (confettiCanvas) return;
+    confettiCanvas = document.createElement('canvas');
+    confettiCanvas.className = 'confetti-canvas';
+    document.body.appendChild(confettiCanvas);
+    confettiCtx = confettiCanvas.getContext('2d');
+    window.addEventListener('resize', sizeConfetti);
+    sizeConfetti();
+  }
+  function sizeConfetti() {
+    if (!confettiCanvas) return;
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  function burstConfetti() {
+    ensureConfetti();
+    const colors = ['#4aa3ff', '#2ecc71', '#f5c451', '#ff5d5d', '#8a4fa3', '#3e9aa6'];
+    const cx = window.innerWidth / 2;
+    for (let i = 0; i < 140; i++) {
+      const ang = (Math.PI * 2 * i) / 140 + Math.random();
+      const speed = 4 + Math.random() * 7;
+      confettiParticles.push({
+        x: cx, y: window.innerHeight * 0.32,
+        vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed - 4,
+        g: 0.16 + Math.random() * 0.12,
+        size: 5 + Math.random() * 6,
+        color: colors[i % colors.length],
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3,
+        life: 90 + Math.random() * 40
+      });
+    }
+    if (!confettiRaf) confettiRaf = requestAnimationFrame(stepConfetti);
+  }
+  function stepConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiParticles = confettiParticles.filter(p => p.life > 0 && p.y < confettiCanvas.height + 40);
+    for (const p of confettiParticles) {
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life--;
+      confettiCtx.save();
+      confettiCtx.translate(p.x, p.y); confettiCtx.rotate(p.rot);
+      confettiCtx.fillStyle = p.color;
+      confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+      confettiCtx.restore();
+    }
+    if (confettiParticles.length) { confettiRaf = requestAnimationFrame(stepConfetti); }
+    else { confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height); confettiRaf = null; }
+  }
+
+  let audioCtx = null;
+  function playChime() {
+    if (isMuted()) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C E G C
+      notes.forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        const t = now + i * 0.09;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + 0.4);
+      });
+    } catch (e) { /* audio not available */ }
   }
 
   // ---------- The Game shell ----------
   const Game = {
     id: null,
+    title: null,
     timer: null,
+    mode: 'daily',
     _onNew: null,
     _bestEl: null,
+    _lastWin: null,   // {ms, streak, wasDaily}
 
-    /* Build the standard header + toolbar into #app-header and #toolbar.
-       opts: { id, title, onNew, onHint, onReset, help:[{h, items:[]}] } */
     init(opts) {
       this.id = opts.id;
+      this.title = opts.title || document.title.split('—')[0].trim();
+      this.mode = getMode();
       const header = document.querySelector('.app-header');
       const timerEl = header.querySelector('.timer');
       this.timer = new Timer(timerEl);
@@ -91,6 +184,10 @@
         if (btnHelp) btnHelp.addEventListener('click', () => help.classList.toggle('open'));
       }
 
+      this._injectControls(btnNew);
+      this._injectStatsModal();
+      this._injectShare();
+
       // Modal buttons
       const mNew = document.getElementById('modal-new');
       const mHub = document.getElementById('modal-hub');
@@ -98,41 +195,167 @@
       if (mHub) mHub.addEventListener('click', () => { location.href = '../index.html'; });
     },
 
+    /* --- inject mode toggle, stats & mute buttons into the toolbar --- */
+    _injectControls(btnNew) {
+      const toolbar = document.querySelector('.toolbar');
+      if (!toolbar) return;
+
+      // segmented Daily/Free toggle
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.innerHTML = `<button data-mode="daily">Daily</button><button data-mode="free">Free</button>`;
+      seg.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('on', b.dataset.mode === this.mode);
+        b.addEventListener('click', () => {
+          if (this.mode === b.dataset.mode) return;
+          this.mode = b.dataset.mode; setMode(this.mode);
+          seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mode === this.mode));
+          this._updateNewLabel(btnNew);
+          this.newGame();
+        });
+      });
+      toolbar.insertBefore(seg, toolbar.firstChild);
+      this._updateNewLabel(btnNew);
+
+      // stats + mute
+      const stats = document.createElement('button');
+      stats.className = 'btn'; stats.id = 'btn-stats'; stats.textContent = '📊 Stats';
+      stats.addEventListener('click', () => this.showStats());
+      toolbar.appendChild(stats);
+
+      const mute = document.createElement('button');
+      mute.className = 'btn ghost'; mute.id = 'btn-mute';
+      const paint = () => mute.textContent = isMuted() ? '🔇' : '🔊';
+      paint();
+      mute.addEventListener('click', () => { setMuted(!isMuted()); paint(); });
+      toolbar.appendChild(mute);
+    },
+    _updateNewLabel(btnNew) {
+      if (btnNew) btnNew.textContent = this.mode === 'daily' ? "Today's puzzle" : 'New puzzle';
+    },
+
+    /* --- pick the seed for the next puzzle based on mode --- */
+    pickSeed() {
+      if (this.mode === 'daily') return hashStr(this.id + '|' + todayStr());
+      return randomSeed();
+    },
+    isDaily() { return this.mode === 'daily'; },
+
     newGame() {
       this.timer.reset();
       this.hideWin();
+      const st = getStats(this.id); st.played++; setStats(this.id, st);
       if (this._onNew) this._onNew();
     },
 
     renderBest() {
       if (!this._bestEl) return;
-      const b = getBest(this.id);
+      const b = getStats(this.id).best;
       this._bestEl.textContent = b != null ? 'best ' + this.timer.fmt(b) : '';
     },
 
     startTimer() { this.timer.begin(); },
 
-    /* Call on solve. Stops timer, saves best, shows win modal. */
+    /* Call on solve. Stops timer, records stats/streak, shows win modal + FX. */
     win(message) {
       const ms = this.timer.stop() || this.timer.elapsed;
-      const isBest = saveBest(this.id, ms);
+      const st = getStats(this.id);
+      st.wins++;
+      const isBest = (st.best == null || ms < st.best);
+      if (isBest) st.best = ms;
+
+      let streakMsg = '';
+      const wasDaily = this.mode === 'daily';
+      if (wasDaily) {
+        const today = todayStr();
+        if (st.lastDaily !== today) { // credit once per day
+          if (st.lastDaily === yesterdayStr()) st.dailyStreak = (st.dailyStreak || 0) + 1;
+          else st.dailyStreak = 1;
+          st.lastDaily = today;
+          if (st.dailyStreak > (st.dailyMax || 0)) st.dailyMax = st.dailyStreak;
+        }
+        streakMsg = '🔥 ' + st.dailyStreak + ' day streak';
+      }
+      setStats(this.id, st);
+      this._lastWin = { ms, streak: st.dailyStreak, wasDaily };
       this.renderBest();
+
       const modal = document.querySelector('.modal-backdrop');
-      if (!modal) return;
-      modal.querySelector('.big-time').textContent = this.timer.fmt(ms);
-      const sub = modal.querySelector('.win-sub');
-      if (sub) sub.textContent = message || (isBest ? 'New best time! 🎉' : 'Nicely done.');
-      modal.classList.add('show');
+      if (modal) {
+        modal.querySelector('.big-time').textContent = this.timer.fmt(ms);
+        const sub = modal.querySelector('.win-sub');
+        if (sub) {
+          const base = message || (isBest ? 'New best time! 🎉' : 'Nicely done.');
+          sub.innerHTML = base + (streakMsg ? '<br><span class="streak">' + streakMsg + '</span>' : '');
+        }
+        modal.classList.add('show');
+      }
+      burstConfetti();
+      playChime();
     },
     hideWin() {
       const modal = document.querySelector('.modal-backdrop');
       if (modal) modal.classList.remove('show');
     },
 
+    /* --- share --- */
+    _injectShare() {
+      const row = document.querySelector('.modal .btn-row');
+      if (!row || document.getElementById('modal-share')) return;
+      const btn = document.createElement('button');
+      btn.className = 'btn'; btn.id = 'modal-share'; btn.textContent = '🔗 Share';
+      btn.addEventListener('click', () => this.share(btn));
+      row.insertBefore(btn, row.firstChild);
+    },
+    shareText() {
+      const w = this._lastWin || { ms: this.timer.elapsed, streak: getStats(this.id).dailyStreak, wasDaily: this.isDaily() };
+      const line1 = 'LI Puzzles · ' + this.title + (w.wasDaily ? ' · ' + todayStr() : '');
+      let line2 = '⏱ ' + this.timer.fmt(w.ms);
+      if (w.wasDaily && w.streak) line2 += '   🔥 ' + w.streak;
+      return line1 + '\n' + line2 + '\n' + '🧩 Can you beat my time?';
+    },
+    share(btn) {
+      const text = this.shareText();
+      const done = () => { if (btn) { const o = btn.textContent; btn.textContent = '✓ Copied!'; setTimeout(() => btn.textContent = o, 1600); } };
+      if (navigator.share) { navigator.share({ text }).then(done).catch(() => copyFallback(text, done)); }
+      else copyFallback(text, done);
+    },
+
+    /* --- stats modal --- */
+    _injectStatsModal() {
+      if (document.getElementById('stats-backdrop')) return;
+      const back = document.createElement('div');
+      back.className = 'modal-backdrop'; back.id = 'stats-backdrop';
+      back.innerHTML = `
+        <div class="modal">
+          <h2>📊 ${this.title} stats</h2>
+          <div class="stat-grid" id="stat-grid"></div>
+          <div class="btn-row">
+            <button class="btn" id="stats-share">🔗 Share</button>
+            <button class="btn primary" id="stats-close">Close</button>
+          </div>
+        </div>`;
+      document.body.appendChild(back);
+      back.addEventListener('click', (e) => { if (e.target === back) back.classList.remove('show'); });
+      back.querySelector('#stats-close').addEventListener('click', () => back.classList.remove('show'));
+      back.querySelector('#stats-share').addEventListener('click', (e) => this.share(e.target));
+    },
+    showStats() {
+      const st = getStats(this.id);
+      const pct = st.played ? Math.round((st.wins / st.played) * 100) : 0;
+      const grid = document.getElementById('stat-grid');
+      grid.innerHTML = [
+        ['Played', st.played], ['Solved', st.wins], ['Win %', pct + '%'],
+        ['Best', st.best != null ? this.timer.fmt(st.best) : '—'],
+        ['Streak', (st.dailyStreak || 0) + ' 🔥'], ['Max streak', st.dailyMax || 0]
+      ].map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
+      document.getElementById('stats-backdrop').classList.add('show');
+    },
+
     // helpers exposed to games
     rng: mulberry32,
     randomSeed,
-    // Fisher–Yates using a provided rng function
+    hashStr,
     shuffle(arr, rnd) {
       rnd = rnd || Math.random;
       for (let i = arr.length - 1; i > 0; i--) {
@@ -149,6 +372,21 @@
       if (kind) el.classList.add(kind);
     }
   };
+
+  function copyFallback(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => legacyCopy(text, done));
+    } else legacyCopy(text, done);
+  }
+  function legacyCopy(text, done) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      done && done();
+    } catch (e) { /* give up silently */ }
+  }
 
   window.Game = Game;
 })();

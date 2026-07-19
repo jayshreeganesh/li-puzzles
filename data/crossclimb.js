@@ -96,5 +96,239 @@ window.CROSSCLIMB = [
       MEAT: 'Butcher’s product',
       MEAL: 'A sitting of food'
     }
+  },
+  {
+    ladder: ['HEAD', 'BEAD', 'BEAN', 'BEAM', 'TEAM'],
+    top: 'HEAT', bottom: 'TERM',
+    clues: {
+      HEAT: 'Warmth, or a preliminary race',
+      HEAD: 'It sits atop your neck',
+      BEAD: 'A small ball on a necklace',
+      BEAN: 'A coffee ___',
+      BEAM: 'A ray of light or a wooden support',
+      TEAM: 'A group working together',
+      TERM: 'A semester, or a word’s definition'
+    }
+  },
+  {
+    ladder: ['GOAT', 'GOAD', 'ROAD', 'READ', 'BEAD'],
+    top: 'COAT', bottom: 'BEAT',
+    clues: {
+      COAT: 'A warm outer garment',
+      GOAT: 'A horned, bearded animal',
+      GOAD: 'To prod into action',
+      ROAD: 'Cars drive on it',
+      READ: 'What you do with a book',
+      BEAD: 'Threaded onto a string',
+      BEAT: 'The pulse of music'
+    }
+  },
+  {
+    ladder: ['SLOT', 'SLIT', 'SPIT', 'SPIN', 'SHIN'],
+    top: 'SLOW', bottom: 'CHIN',
+    clues: {
+      SLOW: 'Not fast',
+      SLOT: 'A narrow opening for coins',
+      SLIT: 'A long thin cut',
+      SPIT: 'To eject from the mouth',
+      SPIN: 'To rotate rapidly',
+      SHIN: 'Front of the lower leg',
+      CHIN: 'Below your mouth'
+    }
+  },
+  {
+    ladder: ['HARM', 'WARM', 'WORM', 'WORD', 'CORD'],
+    top: 'HARD', bottom: 'CORE',
+    clues: {
+      HARD: 'Difficult, or not soft',
+      HARM: 'To injure',
+      WARM: 'Gently hot',
+      WORM: 'A garden wriggler',
+      WORD: 'A unit of speech',
+      CORD: 'A thin rope or cable',
+      CORE: 'The very center'
+    }
+  },
+  {
+    ladder: ['PANE', 'CANE', 'CARE', 'CORE', 'BORE'],
+    top: 'PALE', bottom: 'BONE',
+    clues: {
+      PALE: 'Light in color',
+      PANE: 'A sheet of window glass',
+      CANE: 'A walking aid',
+      CARE: 'To look after',
+      CORE: 'Apple’s middle',
+      BORE: 'To tire someone, or to drill',
+      BONE: 'Skeleton part'
+    }
+  },
+  {
+    ladder: ['MAIN', 'MAID', 'MAIL', 'MALL', 'BALL'],
+    top: 'RAIN', bottom: 'BELL',
+    clues: {
+      RAIN: 'Falling water from clouds',
+      MAIN: 'The principal one',
+      MAID: 'A household helper',
+      MAIL: 'Letters and parcels',
+      MALL: 'A shopping center',
+      BALL: 'A round plaything',
+      BELL: 'It chimes'
+    }
+  },
+  {
+    ladder: ['BEAR', 'BEAD', 'BEND', 'BAND', 'BANK'],
+    top: 'DEAR', bottom: 'TANK',
+    clues: {
+      DEAR: 'Beloved, or expensive',
+      BEAR: 'A large forest mammal',
+      BEAD: 'Necklace piece',
+      BEND: 'To curve',
+      BAND: 'A musical group',
+      BANK: 'Where you keep money',
+      TANK: 'An armored vehicle'
+    }
+  },
+  {
+    ladder: ['FOOD', 'GOOD', 'GOLD', 'BOLD', 'BOLT'],
+    top: 'FOOT', bottom: 'BELT',
+    clues: {
+      FOOT: 'You stand on it',
+      FOOD: 'What you eat',
+      GOOD: 'The opposite of bad',
+      GOLD: 'A precious metal',
+      BOLD: 'Daring',
+      BOLT: 'A metal fastener, or to dash off',
+      BELT: 'Worn around the waist'
+    }
+  },
+  {
+    ladder: ['STAY', 'SLAY', 'PLAY', 'PRAY', 'PRAM'],
+    top: 'STAR', bottom: 'PRIM',
+    clues: {
+      STAR: 'A twinkling point in the night sky',
+      STAY: 'To remain',
+      SLAY: 'To defeat utterly',
+      PLAY: 'To have fun, or a stage drama',
+      PRAY: 'To address a deity',
+      PRAM: 'A baby carriage (British)',
+      PRIM: 'Prim and proper'
+    }
+  },
+  {
+    ladder: ['LOOT', 'LOST', 'LIST', 'LISP', 'LIMP'],
+    top: 'LOOK', bottom: 'LAMP',
+    clues: {
+      LOOK: 'To use your eyes',
+      LOOT: 'Stolen treasure',
+      LOST: 'Unable to find the way',
+      LIST: 'Items written in order',
+      LISP: 'A speech quirk with S sounds',
+      LIMP: 'To walk unevenly',
+      LAMP: 'A light on your desk'
+    }
+  },
+  {
+    ladder: ['BAND', 'BOND', 'FOND', 'FIND', 'FINE'],
+    top: 'SAND', bottom: 'WINE',
+    clues: {
+      SAND: 'It covers a beach',
+      BAND: 'A group of musicians',
+      BOND: 'A close connection',
+      FOND: 'Having affection for',
+      FIND: 'To discover',
+      FINE: 'Okay — or a penalty fee',
+      WINE: 'A drink from grapes'
+    }
+  },
+  {
+    ladder: ['CHAP', 'CHIP', 'CHIN', 'SHIN', 'SHIP'],
+    top: 'CHAT', bottom: 'SHOP',
+    clues: {
+      CHAT: 'A casual conversation',
+      CHAP: 'A fellow (British)',
+      CHIP: 'A small fragment, or a fry',
+      CHIN: 'Below the mouth',
+      SHIN: 'Lower leg front',
+      SHIP: 'A large boat',
+      SHOP: 'A place to buy things'
+    }
+  },
+  {
+    ladder: ['CAME', 'CAMP', 'LAMP', 'LIMP', 'LISP'],
+    top: 'GAME', bottom: 'LIST',
+    clues: {
+      GAME: 'Something you play',
+      CAME: 'Arrived (past tense)',
+      CAMP: 'Tents in the outdoors',
+      LAMP: 'A light source',
+      LIMP: 'An uneven walk',
+      LISP: 'S-sound speech pattern',
+      LIST: 'A written sequence'
+    }
+  },
+  {
+    ladder: ['BOOT', 'BOAT', 'COAT', 'COST', 'CAST'],
+    top: 'BOOK', bottom: 'CART',
+    clues: {
+      BOOK: 'You read it',
+      BOOT: 'A sturdy shoe',
+      BOAT: 'It floats on water',
+      COAT: 'A warm jacket',
+      COST: 'The price of something',
+      CAST: 'The actors in a play',
+      CART: 'You push it around a store'
+    }
+  },
+  {
+    ladder: ['DECK', 'DESK', 'DISK', 'DISH', 'FISH'],
+    top: 'DUCK', bottom: 'WISH',
+    clues: {
+      DUCK: 'A quacking bird',
+      DECK: 'A ship’s floor, or a set of cards',
+      DESK: 'You work at it',
+      DISK: 'A round flat object',
+      DISH: 'A plate of food',
+      FISH: 'It swims',
+      WISH: 'A hopeful desire'
+    }
+  },
+  {
+    ladder: ['CAVE', 'CAKE', 'LAKE', 'LACE', 'FACE'],
+    top: 'WAVE', bottom: 'FADE',
+    clues: {
+      WAVE: 'A ripple on the ocean',
+      CAVE: 'A hollow in a hillside',
+      CAKE: 'A sweet baked treat',
+      LAKE: 'A body of fresh water',
+      LACE: 'Delicate fabric, or a shoe tie',
+      FACE: 'The front of your head',
+      FADE: 'To gradually vanish'
+    }
+  },
+  {
+    ladder: ['MOOD', 'GOOD', 'GOLD', 'COLD', 'COLT'],
+    top: 'MOON', bottom: 'BOLT',
+    clues: {
+      MOON: 'It orbits the Earth',
+      MOOD: 'Your emotional state',
+      GOOD: 'Not bad',
+      GOLD: 'Shiny precious metal',
+      COLD: 'Chilly',
+      COLT: 'A young male horse',
+      BOLT: 'A fastener, or lightning'
+    }
+  },
+  {
+    ladder: ['RACE', 'RACK', 'ROCK', 'LOCK', 'LICK'],
+    top: 'RICE', bottom: 'KICK',
+    clues: {
+      RICE: 'A grain served with curry',
+      RACE: 'A speed contest',
+      RACK: 'A frame for hanging things',
+      ROCK: 'A stone, or a music genre',
+      LOCK: 'A key opens it',
+      LICK: 'What a dog does with its tongue',
+      KICK: 'To strike with your foot'
+    }
   }
 ];

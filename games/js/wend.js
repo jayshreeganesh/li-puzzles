@@ -188,7 +188,7 @@
     tracePath = []; tracing = false; started = false;
     Game.timer.reset(); paint(); renderLegend(); Game.status('');
   }
-  function newGame() { generate(Game.randomSeed()); render(); Game.status(''); }
+  function newGame() { generate(Game.pickSeed()); render(); Game.status(''); }
 
   Game.init({
     id: 'wend', onNew: newGame, onHint: hint, onReset: reset,

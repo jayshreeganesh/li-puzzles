@@ -214,7 +214,7 @@
     }
   }
   function reset() { rects = []; started = false; Game.timer.reset(); redrawRects(); Game.status(''); }
-  function newGame() { generate(Game.randomSeed()); render(); Game.status(''); }
+  function newGame() { generate(Game.pickSeed()); render(); Game.status(''); }
 
   window.addEventListener('resize', () => requestAnimationFrame(redrawRects));
 
