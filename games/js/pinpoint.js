@@ -77,8 +77,18 @@
   function hint() {
     begin();
     if (done) return;
-    if (revealed < 5) { revealed++; render(); Game.status('Extra clue revealed.'); }
-    else Game.status('Category starts with “' + puzzle.answer[0] + '”.');
+    if (revealed < 5) { revealed++; render(); Game.status('Extra clue revealed.'); return; }
+    // all clues shown: progressively reveal the answer in the input, then submit it
+    const full = puzzle.answer;
+    const shownLen = inputEl.value === full ? full.length
+      : (full.startsWith(inputEl.value) ? inputEl.value.length : 0);
+    if (shownLen < full.length) {
+      inputEl.value = full.slice(0, shownLen + 1);
+      Game.status('Answer starts with “' + inputEl.value + '”…');
+      if (inputEl.value === full) submit();       // last letter filled → solve it
+    } else {
+      submit();
+    }
   }
   function reset() {
     revealed = 1; wrong = 0; done = false; started = false;
@@ -93,7 +103,8 @@
       'All the clues belong to one hidden category — figure out what connects them.',
       'You start with one clue. Every wrong guess reveals another (up to five).',
       'The fewer clues you need, the better your result.',
-      'Type your guess and press Enter. Close answers (e.g. “blue” for “Shades of Blue”) are accepted.'
+      'Type your guess and press Enter. Close answers (e.g. “blue” for “Shades of Blue”) are accepted.',
+      'Stuck? Hint reveals another clue; once all five are shown it starts spelling out the answer.'
     ]}]
   });
 

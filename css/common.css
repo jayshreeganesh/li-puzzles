@@ -211,6 +211,11 @@ a:hover { text-decoration: underline; }
 /* keyboard cursor (grid games) */
 .kb-cursor { outline: 3px solid var(--accent); outline-offset: -3px; z-index: 5; }
 
+/* keyboard focus visibility (a11y) */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.modal:focus { outline: none; }                         /* dialog container itself: no ring */
+.btn:focus-visible, .seg button:focus-visible { outline-offset: 2px; }
+
 /* utility */
 .hidden { display: none !important; }
 .center { text-align: center; }

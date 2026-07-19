@@ -171,6 +171,16 @@
       this._bestEl = header.querySelector('.best');
       this.renderBest();
 
+      // --- accessibility: live regions & labels ---
+      const statusEl = document.querySelector('.status-line');
+      if (statusEl) { statusEl.setAttribute('role', 'status'); statusEl.setAttribute('aria-live', 'polite'); }
+      if (timerEl) { timerEl.setAttribute('role', 'timer'); timerEl.setAttribute('aria-label', 'Elapsed time'); }
+      const boardEl = document.getElementById('board');
+      if (boardEl) {
+        if (!boardEl.getAttribute('role')) boardEl.setAttribute('role', 'grid');
+        if (!boardEl.getAttribute('aria-label')) boardEl.setAttribute('aria-label', this.title + ' board');
+      }
+
       this._onNew = opts.onNew;
       this._snapshot = opts.snapshot || null;
       this._restore = opts.restore || null;
@@ -232,8 +242,7 @@
         }
         // click on backdrop (outside the box) dismisses
         modal.addEventListener('click', (e) => { if (e.target === modal) this.hideWin(); });
-        // Esc closes
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.hideWin(); });
+        // Esc handled by the modal focus-trap (see _activateModal)
       }
 
       // Toolbar "Results" reopen button (hidden until solved)
@@ -258,13 +267,16 @@
       // segmented Daily/Free toggle
       const seg = document.createElement('div');
       seg.className = 'seg';
-      seg.innerHTML = `<button data-mode="daily">Daily</button><button data-mode="free">Free</button>`;
+      seg.setAttribute('role', 'group');
+      seg.setAttribute('aria-label', 'Puzzle mode');
+      seg.innerHTML = `<button data-mode="daily" aria-label="Daily puzzle">Daily</button><button data-mode="free" aria-label="Free play">Free</button>`;
       seg.querySelectorAll('button').forEach(b => {
         b.classList.toggle('on', b.dataset.mode === this.mode);
+        b.setAttribute('aria-pressed', String(b.dataset.mode === this.mode));
         b.addEventListener('click', () => {
           if (this.mode === b.dataset.mode) return;
           this.mode = b.dataset.mode; setMode(this.mode);
-          seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mode === this.mode));
+          seg.querySelectorAll('button').forEach(x => { const on = x.dataset.mode === this.mode; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
           this._updateNewLabel(btnNew);
           this.newGame();
         });
@@ -280,7 +292,11 @@
 
       const mute = document.createElement('button');
       mute.className = 'btn ghost'; mute.id = 'btn-mute';
-      const paint = () => mute.textContent = isMuted() ? '🔇' : '🔊';
+      const paint = () => {
+        mute.textContent = isMuted() ? '🔇' : '🔊';
+        mute.setAttribute('aria-label', isMuted() ? 'Unmute sound' : 'Mute sound');
+        mute.setAttribute('aria-pressed', String(isMuted()));
+      };
       paint();
       mute.addEventListener('click', () => { setMuted(!isMuted()); paint(); });
       toolbar.appendChild(mute);
@@ -413,12 +429,50 @@
       }
     },
     showWin() {
-      const modal = document.querySelector('.modal-backdrop');
-      if (modal) modal.classList.add('show');
+      this._activateModal(document.querySelector('.modal-backdrop'));
     },
     hideWin() {
-      const modal = document.querySelector('.modal-backdrop');
-      if (modal) modal.classList.remove('show');
+      this._deactivateModal(document.querySelector('.modal-backdrop'));
+    },
+
+    /* --- accessible modal helpers: dialog semantics, focus trap, focus restore --- */
+    _focusables(root) {
+      return Array.from(root.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      )).filter(el => !el.disabled && el.offsetParent !== null);
+    },
+    _activateModal(back) {
+      if (!back) return;
+      this._focusReturn = document.activeElement;
+      const box = back.querySelector('.modal') || back;
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      const h = box.querySelector('h2');
+      if (h && !box.getAttribute('aria-label')) box.setAttribute('aria-label', h.textContent.trim());
+      back.classList.add('show');
+      if (!back._trap) {
+        back._trap = (e) => {
+          if (e.key === 'Escape') { this._deactivateModal(back); return; }
+          if (e.key !== 'Tab') return;
+          const items = this._focusables(box);
+          if (!items.length) return;
+          const first = items[0], last = items[items.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        };
+        back.addEventListener('keydown', back._trap);
+      }
+      const f = this._focusables(box);
+      const target = f[0] || box;
+      if (target === box && !box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+      target.focus();
+    },
+    _deactivateModal(back) {
+      if (!back) return;
+      back.classList.remove('show');
+      const r = this._focusReturn;
+      this._focusReturn = null;
+      if (r && r.focus) { try { r.focus(); } catch (e) { /* ignore */ } }
     },
     /* Show/hide the "View results" button depending on whether the puzzle is solved. */
     _refreshResultsBtn() {
@@ -498,8 +552,8 @@
             </div>
           </div>`;
         document.body.appendChild(back);
-        back.addEventListener('click', (e) => { if (e.target === back) back.classList.remove('show'); });
-        back.querySelector('#card-close').addEventListener('click', () => back.classList.remove('show'));
+        back.addEventListener('click', (e) => { if (e.target === back) this._deactivateModal(back); });
+        back.querySelector('#card-close').addEventListener('click', () => this._deactivateModal(back));
       }
       const cv = this._drawShareCard();
       const preview = back.querySelector('#card-preview');
@@ -526,7 +580,7 @@
           copyBtn.textContent = 'Use Download ⬇';    // clipboard image unsupported (e.g. file://)
         }
       };
-      back.classList.add('show');
+      this._activateModal(back);
     },
     shareText() {
       const w = this._lastWin || { ms: this.timer.elapsed, streak: getStats(this.id).dailyStreak, wasDaily: this.isDaily() };
@@ -565,8 +619,8 @@
           <input type="file" id="stats-import-file" accept="application/json,.json" class="hidden" />
         </div>`;
       document.body.appendChild(back);
-      back.addEventListener('click', (e) => { if (e.target === back) back.classList.remove('show'); });
-      back.querySelector('#stats-close').addEventListener('click', () => back.classList.remove('show'));
+      back.addEventListener('click', (e) => { if (e.target === back) this._deactivateModal(back); });
+      back.querySelector('#stats-close').addEventListener('click', () => this._deactivateModal(back));
       back.querySelector('#stats-share').addEventListener('click', (e) => this.share(e.target));
       back.querySelector('#stats-export').addEventListener('click', (e) => this.exportStats(e.target));
       const fileInput = back.querySelector('#stats-import-file');
@@ -627,7 +681,7 @@
         ['Best', st.best != null ? this.timer.fmt(st.best) : '—'],
         ['Streak', (st.dailyStreak || 0) + ' 🔥'], ['Max streak', st.dailyMax || 0]
       ].map(([k, v]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join('');
-      document.getElementById('stats-backdrop').classList.add('show');
+      this._activateModal(document.getElementById('stats-backdrop'));
     },
 
     // helpers exposed to games
