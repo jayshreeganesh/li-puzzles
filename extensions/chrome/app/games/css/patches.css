@@ -1,0 +1,40 @@
+.patches-board {
+  position: relative;
+  display: grid;
+  background: var(--line);
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  width: min(92vw, 480px);
+  touch-action: none;
+  user-select: none;
+}
+.patches-board .cell {
+  background: var(--panel);
+  aspect-ratio: 1/1;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1;
+}
+.patches-board .clue {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; z-index: 3; pointer-events: none;
+}
+.patches-board .clue .shape { font-size: clamp(10px, 3vw, 15px); line-height: 1; opacity: .9; }
+.patches-board .clue .area  { font-size: clamp(13px, 4.5vw, 22px); font-weight: 800; line-height: 1; }
+/* rectangle overlay */
+.patch-rect {
+  position: absolute; z-index: 2; border-radius: 8px;
+  border: 3px solid; box-sizing: border-box;
+  pointer-events: none;
+}
+.patch-rect.drag { border-style: dashed; opacity: .8; }
+.patch-rect.ok    { border-color: var(--good);  background: rgba(46,204,113,.14); }
+.patch-rect.err   { border-color: var(--bad);   background: rgba(255,93,93,.14); }
+.patch-rect.plain { border-color: var(--accent);background: rgba(74,163,255,.12); }
+/* hint preview: dashed pulsing outline of the next correct patch */
+.patch-rect.ghost { border-style: dashed; border-color: var(--warn); background: rgba(245,196,81,.12); animation: patch-ghost 1s ease-in-out infinite; }
+@keyframes patch-ghost { 0%,100%{opacity:.55} 50%{opacity:1} }
+/* keyboard rectangle anchor (first corner picked) */
+.patches-board .cell.kb-anchor { outline: 3px solid var(--warn); outline-offset: -3px; z-index: 5; }

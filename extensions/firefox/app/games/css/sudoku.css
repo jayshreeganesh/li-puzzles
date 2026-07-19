@@ -1,0 +1,28 @@
+.sudoku-board {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  width: min(92vw, 420px);
+  background: var(--line-2);
+  border: 3px solid var(--line-2);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  aspect-ratio: 1/1;
+}
+.sudoku-board .cell {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: clamp(20px, 7vw, 34px);
+  cursor: pointer;
+  aspect-ratio: auto;
+}
+/* 2x3 box borders (boxes are 2 rows tall, 3 cols wide) */
+.sudoku-board .cell.box-right  { border-right: 3px solid var(--line-2); }
+.sudoku-board .cell.box-bottom { border-bottom: 3px solid var(--line-2); }
+.sudoku-board .cell.given { color: var(--muted); font-weight: 800; }
+.sudoku-board .cell.sel { background: #24405e; }
+.sudoku-board .cell.peer { background: #1c2d40; }
+.sudoku-board .cell.bad { color: var(--bad); }
+.sudoku-board .cell.same { background: #2a4a3a; }
+
+.num-pad { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.num-pad .btn { width: 48px; height: 48px; font-size: 20px; padding: 0; }

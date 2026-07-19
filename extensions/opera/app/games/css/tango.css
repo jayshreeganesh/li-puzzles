@@ -1,0 +1,31 @@
+.tango-board {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  background: var(--line);
+  padding: 6px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  width: min(92vw, 460px);
+  user-select: none;
+  touch-action: manipulation;
+}
+.tango-board .cell {
+  background: var(--panel);
+  border-radius: 8px;
+  font-size: clamp(22px, 8vw, 40px);
+  aspect-ratio: 1/1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.tango-board .cell.given { background: var(--panel-2); cursor: default; }
+.tango-board .cell.bad { box-shadow: inset 0 0 0 3px var(--bad); }
+/* constraint badges sit on top, positioned via inline style */
+.tango-cons {
+  position: absolute;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--bg-2); border: 1px solid var(--line-2);
+  color: var(--text); font-weight: 800; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transform: translate(-50%, -50%); z-index: 5; pointer-events: none;
+}

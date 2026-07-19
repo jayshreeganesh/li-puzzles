@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crossclimb — LI Puzzles</title>
+  <link rel="stylesheet" href="../css/common.css" />
+  <script src="../js/theme.js"></script>
+  <link rel="stylesheet" href="css/crossclimb.css" />
+</head>
+<body>
+  <header class="app-header">
+    <a class="back" href="../index.html">← Hub</a>
+    <h1>🪜 Crossclimb</h1>
+    <span class="spacer"></span>
+    <span class="best"></span>
+    <span class="timer">00:00</span>
+  </header>
+
+  <div class="wrap">
+    <div class="toolbar">
+      <button class="btn primary" id="btn-new">New puzzle</button>
+      <button class="btn" id="btn-hint">Hint</button>
+      <button class="btn" id="btn-reset">Reset</button>
+      <button class="btn ghost help-toggle" id="btn-help">How to play</button>
+    </div>
+    <div class="help"></div>
+    <div class="status-line"></div>
+    <div id="clue" class="cc-clue"></div>
+    <div id="board" class="cc-board"></div>
+  </div>
+
+  <div class="modal-backdrop">
+    <div class="modal">
+      <h2>Climbed it! 🪜</h2>
+      <div class="big-time">00:00</div>
+      <p class="win-sub"></p>
+      <div class="btn-row">
+        <button class="btn primary" id="modal-new">New puzzle</button>
+        <button class="btn" id="modal-hub">Back to hub</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/common.js"></script>
+  <script src="../data/crossclimb.js"></script>
+  <script src="js/crossclimb.js"></script>
+</body>
+</html>

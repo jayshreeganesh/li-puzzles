@@ -1,0 +1,12 @@
+.queens-board {
+  width: min(92vw, 520px);
+  grid-auto-rows: 1fr;
+}
+.queens-board .cell {
+  font-size: clamp(18px, 6vw, 30px);
+  border-radius: 4px;
+  transition: background .1s;
+}
+.queens-board .cell .mark { pointer-events: none; }
+.queens-board .cell.conflict { box-shadow: inset 0 0 0 3px var(--bad); }
+.queens-board .cell .x { color: rgba(255,255,255,.55); font-size: .6em; font-weight: 800; }
